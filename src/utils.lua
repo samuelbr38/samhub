@@ -459,6 +459,11 @@ return function(App)
         return (ok and type(lista) == "table") and lista or {}
     end
 
+    function Utils.qtdConexoes(sinal)
+        if not Utils.recursos.getconnections or not sinal then return nil end
+        return #conexoesDe(sinal)
+    end
+
     function Utils.temClique(botao)
         if not Utils.recursos.getconnections or not botao or not botao:IsA("GuiButton") then return nil end
         local n = #conexoesDe(botao.Activated) + #conexoesDe(botao.MouseButton1Click)

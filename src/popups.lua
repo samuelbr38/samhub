@@ -311,14 +311,83 @@ return function(App)
         Utils.log("anti-inatividade: mexi para o jogo não te desconectar", "debug")
     end
 
+    local TeleportService = game:GetService("TeleportService")
+    local GuiService = game:GetService("GuiService")
+    local voltando = false
+
+    local function ehOutroAparelho(texto, codigo)
+        local t = string.lower(tostring(texto or ""))
+        if codigo == 273 then return true end
+        return string.find(t, "same account", 1, true) ~= nil or string.find(t, "another device", 1, true) ~= nil
+            or string.find(t, "mesma conta", 1, true) ~= nil or string.find(t, "outro dispositivo", 1, true) ~= nil
+    end
+
+    local function agendarScript()
+        local agendar = (typeof(queue_on_teleport) == "function" and queue_on_teleport)
+            or (typeof(queueonteleport) == "function" and queueonteleport)
+            or (type(syn) == "table" and syn.queue_on_teleport)
+            or (type(fluxus) == "table" and fluxus.queue_on_teleport)
+        if type(agendar) ~= "function" or not S.URL_MAIN then return false end
+        local codigo = 'loadstring(game:HttpGet("' .. S.URL_MAIN .. '?v=" .. tostring(os.time())))()'
+        return (pcall(agendar, codigo))
+    end
+
+    local function voltar(motivo)
+        if voltando or not S.VOLTAR_SE_CAIR then return end
+        local codigo
+        pcall(function() codigo = GuiService:GetErrorCode().Value end)
+        if ehOutroAparelho(motivo, codigo) then
+            Utils.log("A conta entrou em outro aparelho: não vou entrar de novo sozinho", "aviso")
+            return
+        end
+        voltando = true
+        Utils.log("O Roblox desconectou (" .. tostring(motivo) .. "): entrando de novo em 5 s", "aviso")
+        if not agendarScript() then
+            Utils.log("Não deu para ligar o script sozinho depois de entrar (o executor não tem queue_on_teleport). "
+                .. "Ligue na mão ou coloque o script no auto-execute do Delta.", "aviso")
+        end
+        task.wait(5)
+        local jogador = Players.LocalPlayer
+        for tentativa = 1, 40 do
+            if tentativa <= 3 and game.JobId ~= "" then
+                pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, jogador) end)
+            else
+                pcall(function() TeleportService:Teleport(game.PlaceId, jogador) end)
+            end
+            task.wait(15)
+        end
+    end
+    Popups.voltar = voltar
+
+    local function vigiarQueda()
+        table.insert(conexoes, GuiService.ErrorMessageChanged:Connect(function(msg)
+            if rodando and type(msg) == "string" and msg ~= "" then task.spawn(voltar, msg) end
+        end))
+        pcall(function()
+            local sobreposicao = game:GetService("CoreGui"):WaitForChild("RobloxPromptGui", 10):WaitForChild("promptOverlay", 10)
+            if not rodando then return end
+            table.insert(conexoes, sobreposicao.ChildAdded:Connect(function(filho)
+                if not rodando then return end
+                if filho.Name == "ErrorPrompt" then
+                    task.wait(0.5)
+                    local texto
+                    pcall(function() texto = GuiService:GetErrorMessage() end)
+                    task.spawn(voltar, texto or "ErrorPrompt")
+                end
+            end))
+        end)
+    end
+
     function Popups.iniciar()
         if rodando then return end
         rodando = true
+        task.spawn(vigiarQueda)
         table.insert(conexoes, Players.LocalPlayer.Idled:Connect(naoFicarParado))
         table.insert(conexoes, PlayerGui.DescendantAdded:Connect(registrar))
         coletar()
         task.spawn(function()
             local ultimaColeta = os.clock()
+            local ultimoConserto = 0
             local volta = 0
             while rodando do
                 task.wait(1)
@@ -335,6 +404,11 @@ return function(App)
                 if S.FECHAR_ITEM_RECEBIDO then
                     local ok, err = pcall(Popups.resolverRecebido)
                     if not ok then Utils.aviso("item recebido: " .. tostring(err)) end
+                end
+                if os.clock() - ultimoConserto > 4 and App.Casa and App.Casa.consertarLista then
+                    ultimoConserto = os.clock()
+                    local ok, err = pcall(App.Casa.consertarLista)
+                    if not ok then Utils.aviso("consertar lista: " .. tostring(err)) end
                 end
                 if S.NEGAR_VER_ITENS then
                     local ok, err = pcall(Popups.resolverVerItens)

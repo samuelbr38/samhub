@@ -135,25 +135,30 @@ return function(App)
         return resposta == true
     end
 
-    local function entregar(p)
+    local function entregar(p, repeticao)
         p.estado, p.detalhe = "entregando", nil
+        p.esperandoTrade = false
         pular = false
-        site(p, "entregando")
+        if not repeticao then site(p, "entregando") end
         avisar()
-        Utils.setStatus(string.format("Fila %d/%d: '%s' para @%s", feitosNaRodada + 1, feitosNaRodada + #pedidos, p.casa, p.nick), "espera")
+        Utils.setStatus(string.format("Fila %d/%d: '%s' para @%s%s", feitosNaRodada + 1, feitosNaRodada + #pedidos,
+            p.casa, p.nick, repeticao and " (tentando de novo)" or ""), "espera")
 
         E.casasSelecionadas = { [p.casa] = true }
         Utils.EstadoMudou:Fire()
 
         if not ativarEsperando(p.nick) then
-            return "erro", "comprador não encontrado"
+            return "erro", "comprador não encontrado", true
         end
         if S.LISTAR_AO_ATIVAR and not App.Casa.listarParaTroca(p) then
             App.Trade.desativar()
-            return "erro", "não consegui pôr a casa à venda"
+            local motivo = "não consegui pôr a casa à venda"
+            if App.Casa.ultimoMotivo then motivo = motivo .. ": " .. App.Casa.ultimoMotivo end
+            return "erro", motivo, not App.Casa.naoRepetir
         end
         Utils.setStatus(string.format("Fila: '%s' pronta. Esperando @%s mandar o trade...", p.casa, p.nick), "espera")
 
+        p.esperandoTrade = true
         local resultado, problema
         local conexao = App.Trade.Terminou:Connect(function(r, _, p) resultado, problema = r, p end)
         while rodando and not pular and not resultado do
@@ -162,12 +167,62 @@ return function(App)
         conexao:Disconnect()
 
         if resultado == "conferir" then
-            return "erro", "trade feito, mas " .. tostring(problema)
+            return "erro", "trade feito, mas " .. tostring(problema), false
         end
         if resultado then return "entregue" end
         App.Trade.desativar()
         if pular then return "pulado" end
         return nil
+    end
+
+    local function tentarUmaVez(p, repeticao)
+        local ok, estado, detalhe, podeRepetir = pcall(entregar, p, repeticao)
+        if not ok then
+            Utils.aviso("fila: " .. tostring(estado))
+            estado, detalhe, podeRepetir = "erro", "erro interno", not p.esperandoTrade
+            pcall(App.Trade.desativar)
+        end
+        return estado, detalhe, podeRepetir
+    end
+
+    local function entregarComRepeticao(p)
+        local tradeFeito = false
+        local vigia = App.Trade.Terminou:Connect(function() tradeFeito = true end)
+        local estado, detalhe, podeRepetir = tentarUmaVez(p, false)
+
+        if estado == "erro" and podeRepetir and S.TENTAR_DE_NOVO and rodando and not pular
+            and not tradeFeito and not App.Trade.emTrade() then
+            Utils.log("1ª tentativa de '" .. p.casa .. "' falhou (" .. tostring(detalhe) .. "): tentando de novo", "aviso")
+            Utils.setStatus("'" .. p.casa .. "': " .. tostring(detalhe) .. ". Tentando de novo em 5 s...", "aviso")
+            if App.Popups then
+                if S.AUTO_CASH_OUT then pcall(App.Popups.resolverCheque) end
+                if S.NEGAR_VER_ITENS then pcall(App.Popups.resolverVerItens) end
+            end
+            pcall(App.Casa.fecharHomesSeDeixei)
+            local t = 0
+            while t < 5 and rodando and not pular do
+                task.wait(0.25)
+                t += 0.25
+            end
+            if pular then
+                estado, detalhe = "pulado", nil
+            elseif not rodando then
+                estado, detalhe = nil, nil
+            elseif tradeFeito or App.Trade.emTrade() then
+                detalhe = tostring(detalhe) .. " (não tentei de novo: começou um trade)"
+            else
+                local primeiro = detalhe
+                estado, detalhe = tentarUmaVez(p, true)
+                if estado == "erro" then
+                    if detalhe ~= primeiro then Utils.log("1ª tentativa tinha dado: " .. tostring(primeiro), "aviso") end
+                    detalhe = "tentei 2 vezes · " .. tostring(detalhe)
+                end
+            end
+        end
+        vigia:Disconnect()
+        local tamanho = type(detalhe) == "string" and utf8.len(detalhe)
+        if tamanho and tamanho > 190 then detalhe = string.sub(detalhe, 1, utf8.offset(detalhe, 188) - 1) .. "..." end
+        return estado, detalhe
     end
 
     function Fila.iniciar()
@@ -183,7 +238,7 @@ return function(App)
         task.spawn(function()
             while rodando and pedidos[1] do
                 local p = pedidos[1]
-                local ok, estado, detalhe = pcall(entregar, p)
+                local ok, estado, detalhe = pcall(entregarComRepeticao, p)
                 if not ok then
                     Utils.aviso("fila: " .. tostring(estado))
                     estado, detalhe = "erro", "erro interno"

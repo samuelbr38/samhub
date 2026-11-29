@@ -1,6 +1,6 @@
 local Config = {}
 
-Config.VERSAO = "8.5"
+Config.VERSAO = "8.8"
 Config.PLACE_ADOPT_ME = 920587237
 
 Config.SAMHUB = {
@@ -78,6 +78,9 @@ Config.SAMHUB = {
     ANTI_AFK          = true,
     NEGAR_VER_ITENS   = true,
     FECHAR_ITEM_RECEBIDO = true,
+    URL_MAIN          = "https://raw.githubusercontent.com/samuelbr38/samhub/refs/heads/main/main.lua",
+    TENTAR_DE_NOVO    = true,
+    VOLTAR_SE_CAIR    = true,
     SITE_URL           = "https://hnvlcanhywxsgdoromba.supabase.co",
     SITE_CHAVE_PUBLICA = "sb_publishable_zg-cjy13XFwpmc2muNxFOg_vsM8h7sI",
     SITE_LIGADO       = true,
@@ -101,7 +104,7 @@ Config.AJUSTES_SALVOS = {
     "RECUSAR_OUTROS", "ACEITAR_PEDIDO", "VERIFICAR_CASA", "LISTAR_AO_ATIVAR",
     "ANDAR_ATE_CAIXA", "CONFERIR_VENDA", "CAIXAS", "CAIXA_OBJETO", "MINIMIZAR_AUTO", "POPUPS",
     "TEMPO_ESTAVEL", "DELAY_MIN", "DELAY_MAX", "CONFERIR_ENTREGA", "AUTO_CASH_OUT", "ANTI_AFK", "SITE_LIGADO", "SITE_AUTO_FILA",
-    "NEGAR_VER_ITENS", "FECHAR_ITEM_RECEBIDO",
+    "NEGAR_VER_ITENS", "FECHAR_ITEM_RECEBIDO", "TENTAR_DE_NOVO", "VOLTAR_SE_CAIR",
 }
 
 Config.PLACEHOLDERS = {

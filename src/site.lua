@@ -214,7 +214,7 @@ return function(App)
     Site.estado.casasEnviadas = nil
     function Site.enviarCasas(casas)
         if not sessao then
-            Utils.notificar("🌐 Entre no site (aba 🌐) para mandar as casinhas.", "aviso")
+            Utils.notificar("🌐 Entre no site (aba Site) para mandar as casinhas.", "aviso")
             return false
         end
         local lista = {}
@@ -229,7 +229,7 @@ return function(App)
             if #lista >= 300 then break end
         end
         if #lista == 0 then
-            Utils.notificar("🌐 Nenhuma casinha para mandar: abra o MY HOMES e toque em ESCANEAR.", "aviso")
+            Utils.notificar("🌐 Nenhuma casinha para mandar: abra o MY HOMES e toque em Escanear.", "aviso")
             return false
         end
         task.spawn(function()

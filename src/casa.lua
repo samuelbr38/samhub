@@ -9,6 +9,8 @@ return function(App)
     local Casa = {}
     local ocupado = false
     function Casa.ocupado() return ocupado end
+    Casa.naoRepetir = false
+    Casa.ultimoMotivo = nil
 
     local TECLAS_NUMERO = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
     local PALAVRAS_PORTA = { "door", "porta", "entrance", "entrada", "exit" }
@@ -171,7 +173,87 @@ return function(App)
     Casa.listaTravada = false
     local TEXTO_LISTA_TRAVADA = "O jogo travou a lista MY HOMES (o botão parou de funcionar, até na mão). "
         .. "Saia e entre no jogo de novo e aperte ATIVAR."
-    local function semClique(b) return b ~= nil and Utils.temClique(b) == false end
+    local function semClique(b)
+        if not b or not b:IsA("GuiButton") then return false end
+        local c, a = Utils.qtdConexoes(b.MouseButton1Click), Utils.qtdConexoes(b.Activated)
+        return c ~= nil and c + a == 0
+    end
+
+    local uiManager
+    local function gerenciador()
+        if uiManager == nil then
+            local ok, um = pcall(function()
+                return require(game:GetService("ReplicatedStorage"):WaitForChild("Fsys", 3)).load("UIManager")
+            end)
+            uiManager = (ok and type(um) == "table" and type(um.set_app_visibility) == "function"
+                and type(um.apps) == "table") and um or false
+        end
+        return uiManager or nil
+    end
+    local function appDoPainel(painel)
+        local tela = painel and painel:FindFirstAncestorWhichIsA("ScreenGui")
+        local um = gerenciador()
+        if not tela or not um then return nil end
+        local app = um.apps[tela.Name]
+        if type(app) ~= "table" then return nil end
+        return um, tela.Name, app
+    end
+
+    local consertados = setmetatable({}, { __mode = "k" })
+    local function ehBotaoDoJogo(b)
+        if type(b) ~= "table" then return nil end
+        local ok, caixa = pcall(rawget, b, "click_box")
+        if not ok or typeof(caixa) ~= "Instance" or not caixa:IsA("GuiButton") or not caixa.Parent then return nil end
+        if type(b.mouse_button1_click) ~= "function" then return nil end
+        return caixa
+    end
+    local function consertarUm(b, nome)
+        local caixa = ehBotaoDoJogo(b)
+        if not caixa or consertados[caixa] or not semClique(caixa) then return 0 end
+        consertados[caixa] = true
+        caixa.MouseButton1Click:Connect(function()
+            local ativo = true
+            if type(b._is_active) == "function" then
+                local ok, v = pcall(b._is_active, b)
+                ativo = not ok or v
+            end
+            if ativo and type(b.mouse_button1_click) == "function" then pcall(b.mouse_button1_click) end
+        end)
+        local texto = Utils.limpar(Utils.textoDe(caixa) or "")
+        Utils.log("consertei o botão " .. (texto ~= "" and ("'" .. texto .. "'") or nome)
+            .. " do jogo (" .. tostring(caixa.Name) .. "): o jogo tinha tirado a função dele", "aviso")
+        return 1
+    end
+    local function consertarBotoes(app)
+        if type(app) ~= "table" then return 0 end
+        local n = 0
+        for campo, valor in pairs(app) do
+            if type(valor) == "table" and campo ~= "UIManager" then
+                if ehBotaoDoJogo(valor) then
+                    n += consertarUm(valor, tostring(campo))
+                else
+                    local vistos = 0
+                    for _, item in pairs(valor) do
+                        vistos += 1
+                        if vistos > 300 then break end
+                        if ehBotaoDoJogo(item) then n = n + consertarUm(item, tostring(campo)) end
+                    end
+                end
+            end
+        end
+        return n
+    end
+    function Casa.consertarTelas()
+        local um = gerenciador()
+        if not um then return 0 end
+        local n = 0
+        for nome, app in pairs(um.apps) do
+            local ok, visivel = pcall(um.is_visible, nome)
+            if ok and visivel then n = n + consertarBotoes(app) end
+        end
+        return n
+    end
+    Casa.consertarLista = Casa.consertarTelas
 
     local function modeloDaCasa(placa)
         if not placa or not placa.peca then return nil end
@@ -766,6 +848,7 @@ return function(App)
         if proibida then
             Utils.aviso("não confirmei (" .. proibida .. "): " .. Utils.textos(quadro))
             Utils.cancelarDialogoPerigoso()
+            Casa.naoRepetir = true
             Utils.setStatus("Apareceu uma janela de '" .. proibida .. "'. NÃO confirmei e cancelei.", "erro")
             return false
         end
@@ -872,6 +955,16 @@ return function(App)
         local titulo = tituloDoPainel(painel)
         if painelFechado(painel, titulo) then return true end
 
+        local um, nomeApp, app = appDoPainel(painel)
+        if um then
+            consertarBotoes(app)
+            pcall(um.set_app_visibility, nomeApp, false)
+            if esperar(function() return painelFechado(painel, titulo) end, 2) then
+                Utils.limparSelecao(painel)
+                return true
+            end
+        end
+
         local anterior, parado = nil, 0
         for _ = 1, 10 do
             local agora = fotoPainel(painel) .. "#" .. Utils.assinatura(painel)
@@ -892,8 +985,9 @@ return function(App)
                 Utils.aviso("não achei o X do painel " .. painel:GetFullName())
                 break
             end
-            if semClique(x) then
+            if semClique(x) and not (app and consertarBotoes(app) > 0) then
                 Casa.listaTravada = true
+                Casa.naoRepetir = true
                 Utils.log("o X da lista não tem mais função de clique (o jogo travou a lista)", "aviso")
                 break
             end
@@ -1010,10 +1104,17 @@ return function(App)
             return nil, casas
         end
         local aVenda = false
-        for _, casa in ipairs(candidatas) do
+        for i, casa in ipairs(candidatas) do
             if not escolherNoPainel(painel, casas, casa) then
                 fecharPainel(painel)
-                return nil, casas
+                task.wait(1)
+                local p2, _, c2 = abrirListaHomes()
+                local casa2 = p2 and candidatasDe(c2, alvo)[i]
+                if not casa2 or not escolherNoPainel(p2, c2, casa2) then
+                    fecharPainel(p2)
+                    return nil, casas
+                end
+                painel, casas, casa = p2, c2, casa2
             end
             if vendaNaTela(painel) then
                 aVenda = true
@@ -1114,6 +1215,7 @@ return function(App)
         local ok, metodo = apertarItem(itemListar)
         if ok then
             confirmarDialogo(2, nil, function() return botao(S.TEXTO_DESLISTAR) ~= nil end)
+            Casa.modeloVendido = modeloDaCasa(Casa.acharPlaca())
             Utils.setStatus("Casa atual à venda (" .. tostring(metodo) .. ")", "ok")
         else
             Utils.aviso(string.format("List for Trade não respondeu: %s [%s] texto=%q",
@@ -1167,15 +1269,8 @@ return function(App)
         Casa.listaTravada = false
         local painel, lista, casas = abrirListaHomes()
         if not painel then return false end
-        local x = acharX(painel)
-        if semClique(x) then
-            esperar(function() return not semClique(x) end, 3)
-            if semClique(x) then
-                Casa.listaTravada = true
-                Utils.setStatus(TEXTO_LISTA_TRAVADA, "erro")
-                return false
-            end
-        end
+        local _, _, appLista = appDoPainel(painel)
+        if appLista then consertarBotoes(appLista) end
 
         Utils.setStatus("Procurando a casa '" .. alvo.nome .. "'" .. (alvo.tipo and (" (" .. alvo.tipo .. ")") or "") .. "...", "espera")
         local marcadaAoAbrir = selecionada(casas)
@@ -1190,7 +1285,19 @@ return function(App)
         end
         Casa.ultimaEntrega = { alvo = alvo, antes = #candidatasDe(casas, alvo) }
         if not escolherNoPainel(painel, casas, casa) then
+            Utils.log("a lista não respondeu: fechando e abrindo de novo", "aviso")
             fecharPainel(painel)
+            task.wait(1)
+            local p2, l2, c2 = abrirListaHomes()
+            local casa2 = p2 and localizarCasa(p2, l2, c2, alvo)
+            if casa2 then
+                if appDoPainel(p2) then consertarBotoes(select(3, appDoPainel(p2))) end
+                painel, lista, casas, casa = p2, l2, c2, casa2
+            end
+        end
+        if not mostrando(painel, casa) and not escolherNoPainel(painel, casas, casa) then
+            fecharPainel(painel)
+            Casa.naoRepetir = true
             Utils.setStatus("Toquei na '" .. casa.nome .. "' na lista, mas o painel continuou mostrando outra casa. "
                 .. TEXTO_LISTA_TRAVADA, "erro")
             return false
@@ -1218,6 +1325,7 @@ return function(App)
             esperar(function() return not semClique(mudar) end, 6)
             if semClique(mudar) then
                 Casa.listaTravada = true
+                Casa.naoRepetir = true
                 fecharPainel(painel)
                 Utils.setStatus("O Go! da lista não está funcionando. " .. TEXTO_LISTA_TRAVADA, "erro")
                 return false
@@ -1282,6 +1390,7 @@ return function(App)
             if conexaoModelo then conexaoModelo:Disconnect() end
             task.wait(0.2)
             if Utils.cancelarDialogoPerigoso() then
+                Casa.naoRepetir = true
                 Utils.setStatus("Algo deu errado no Go! (apareceu janela de vender). Cancelei e parei.", "erro")
                 return false
             end
@@ -1289,6 +1398,7 @@ return function(App)
             confirmarDialogo(confirmado and 0 or 1, { "move", "change", "go to" })
             if not confirmado then confirmado = trocou() end
             if Utils.cancelarDialogoPerigoso() then
+                Casa.naoRepetir = true
                 Utils.setStatus("Apareceu janela de vender depois do Go!. Cancelei e parei.", "erro")
                 return false
             end
@@ -1375,6 +1485,7 @@ return function(App)
             aVenda = verificarCasa(alvo)
         end
         if aVenda == nil then
+            Casa.naoRepetir = true
             if Casa.listaTravada then
                 Utils.setStatus("Listei a casa atual, mas não consegui conferir se é a '" .. nomeAlvo .. "'. " .. TEXTO_LISTA_TRAVADA
                     .. " Antes de entregar, confira qual casa está à venda.", "erro")
@@ -1391,6 +1502,7 @@ return function(App)
             return true
         end
         casaAtual = nil
+        Casa.naoRepetir = true
         Utils.setStatus("Listei, mas '" .. nomeAlvo .. "' não aparece como à venda: a casa atual era outra. "
             .. "Tire ela da venda (Unlist) e tente de novo.", "erro")
         return false
@@ -1399,14 +1511,17 @@ return function(App)
     function Casa.listarParaTroca(pedido)
         if ocupado then return false end
         ocupado = true
+        Casa.naoRepetir, Casa.ultimoMotivo = false, nil
         Utils.trabalhando()
         local ok, resultado = pcall(listar, pedido)
         ocupado = false
         if not ok then
             Utils.aviso("casa: " .. tostring(resultado))
             Utils.setStatus("Erro ao colocar a casa à venda (veja Registro)", "erro")
+            Casa.ultimoMotivo = "erro interno ao pôr à venda"
             return false
         end
+        if not resultado and E.statusTipo ~= "ok" then Casa.ultimoMotivo = E.status end
         return resultado
     end
 
@@ -1456,7 +1571,14 @@ return function(App)
 
     local function conferirEntrega(alvo, antes, manterAberto)
         local nome = alvo.nomeOriginal or alvo.nome
-        task.wait(0.5)
+        local velho = Casa.modeloVendido
+        Casa.modeloVendido = nil
+        if velho and velho.Parent then
+            Utils.setStatus("Esperando o jogo te mudar de casa (a '" .. nome .. "' foi entregue)...", "espera")
+            esperar(function() return not velho.Parent end, 12)
+        end
+        esperarCasaParada(10)
+        task.wait(1)
         local painel, _, casas = abrirListaHomes(6)
         if not painel then
             local titulo = tituloHomesNaTela()

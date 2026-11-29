@@ -11,11 +11,17 @@ return function(App)
     local UI = {}
 
     local W, H = Tema.largura, Tema.altura
-    local LAT, TOPO = Tema.larguraLateral, Tema.alturaTopo
+    local TOPO, ABAS, BARRA = Tema.alturaTopo, Tema.alturaAbas, Tema.alturaBarra
+    local CINZA_CLARO = Color3.fromRGB(241, 236, 246)
 
     local function se(condicao, a, b)
         if condicao then return a end
         return b
+    end
+
+    local function capitalizar(texto)
+        texto = tostring(texto or "")
+        return string.upper(string.sub(texto, 1, 1)) .. string.sub(texto, 2)
     end
 
     local function colocarNaTela(gui)
@@ -71,9 +77,9 @@ return function(App)
     end
 
     local function colunas(pg, proporcao)
-        local esquerda = C.card({ Parent = pg, Size = UDim2.new(proporcao, -4, 1, 0) })
+        local esquerda = C.card({ Parent = pg, Size = UDim2.new(proporcao, -5, 1, 0) })
         local direita = C.card({
-            Parent = pg, Position = UDim2.new(proporcao, 4, 0, 0), Size = UDim2.new(1 - proporcao, -4, 1, 0),
+            Parent = pg, Position = UDim2.new(proporcao, 5, 0, 0), Size = UDim2.new(1 - proporcao, -5, 1, 0),
         })
         return esquerda, direita
     end
@@ -85,11 +91,19 @@ return function(App)
 
     local function scroll(pai, props)
         local base = {
-            Parent = pai, BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
-            ScrollBarImageColor3 = Tema.rosa, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+            Parent = pai, BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+            ScrollBarImageColor3 = Tema.lilas, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
         }
         for k, v in pairs(props) do base[k] = v end
         return C.criar("ScrollingFrame", base)
+    end
+
+    local function caixaClara(props, filhos)
+        local base = { BackgroundColor3 = Tema.painel2 }
+        for k, v in pairs(props) do base[k] = v end
+        local lista = { C.canto(10) }
+        for _, f in ipairs(filhos or {}) do table.insert(lista, f) end
+        return C.criar("Frame", base, lista)
     end
 
     function UI.criar(maid)
@@ -104,14 +118,13 @@ return function(App)
             Parent = gui, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, W, 0, H),
         })
-        C.sombra(moldura, UDim2.new(1, 0, 1, 0), UDim2.new(0.5, 0, 0.5, 4), nil, 10)
+        C.sombra(moldura, UDim2.new(1, 0, 1, 0), UDim2.new(0.5, 0, 0.5, 5), nil, 18)
         local function janelaAberta()
             return moldura.Visible or moldura:GetAttribute("SamhubEscondido") == true
         end
         local janela = C.criar("Frame", {
-            Parent = moldura, BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true,
-            Size = UDim2.new(1, 0, 1, 0), ZIndex = 1,
-        }, { C.canto(10), C.bordaNeon(0.45), C.degrade(Tema.fundo, Tema.fundoBaixo, 120) })
+            Parent = moldura, BackgroundColor3 = Tema.fundo, Size = UDim2.new(1, 0, 1, 0), ZIndex = 1,
+        }, { C.canto(18), C.borda(Tema.bordaForte, 1.5, 0) })
 
         local escala = C.criar("UIScale", { Parent = moldura })
         local escalaBase = 1
@@ -131,107 +144,78 @@ return function(App)
             C.tween(escala, { Scale = escalaBase }, 0.2)
         end
 
-        local lateral = C.criar("Frame", {
-            Parent = janela, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(0, LAT, 1, 0),
-        }, { C.degrade(Tema.lateral, Tema.fundo, 90) })
-        C.criar("Frame", {
-            Parent = lateral, BackgroundColor3 = Tema.borda, BorderSizePixel = 0,
-            Position = UDim2.new(1, -1, 0, 0), Size = UDim2.new(0, 1, 1, 0),
-        })
-        local fundoLogo = C.criar("Frame", {
-            Parent = lateral, BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0),
-            Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0, 28, 0, 28),
-        }, { C.canto(6), C.gradiente(45) })
+        local topo = C.criar("Frame", { Parent = janela, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, TOPO) })
         local logo = C.criar("TextButton", {
-            Parent = fundoLogo, Text = "S", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0),
-            Font = Tema.fonteForte, TextSize = 15, TextColor3 = Color3.new(1, 1, 1),
-        })
-
-        local nav = C.criar("Frame", {
-            Parent = lateral, BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 48), Size = UDim2.new(1, 0, 1, -76),
-        }, {
-            C.criar("UIListLayout", {
-                SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2),
-                HorizontalAlignment = Enum.HorizontalAlignment.Center,
-            }),
-        })
-
-        local pontoEstado = C.criar("Frame", {
-            Parent = lateral, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12),
-            Size = UDim2.new(0, 8, 0, 8), BackgroundColor3 = Tema.apagado,
-        }, { C.canto(4) })
-
-        local area = C.criar("Frame", {
-            Parent = janela, BackgroundTransparency = 1, Position = UDim2.new(0, LAT, 0, 0), Size = UDim2.new(1, -LAT, 1, 0),
-        })
-        local topo = C.criar("Frame", { Parent = area, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, TOPO) })
-        C.criar("Frame", {
-            Parent = topo, BackgroundColor3 = Tema.borda, BorderSizePixel = 0,
-            Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1),
-        })
-        C.criar("Frame", {
-            Parent = topo, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-            Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1),
-        }, {
-            C.criar("UIGradient", {
-                Color = ColorSequence.new(Tema.rosa, Tema.lilas),
-                Transparency = NumberSequence.new({
-                    NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 1),
-                }),
-            }),
-        })
-        local tituloPagina = C.texto({
-            Parent = topo, Position = UDim2.new(0, 12, 0, 6), Size = UDim2.new(1, -160, 0, 14),
-            Font = Tema.fonteMono, TextSize = 12, TextColor3 = Tema.texto,
+            Parent = topo, Text = "", AutoButtonColor = false, BackgroundColor3 = Tema.lilas,
+            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 2), Size = UDim2.new(0, 32, 0, 32),
+        }, { C.canto(11) })
+        C.gatinho({
+            Parent = logo, Tamanho = 20, Cor = Tema.branco, CorOlho = Tema.lilasEscuro,
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 1), ZIndex = 2,
         })
         C.texto({
-            Parent = topo, Position = UDim2.new(0, 12, 0, 21), Size = UDim2.new(1, -160, 0, 12),
-            Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.apagado,
-            Text = "samhub v" .. Config.VERSAO .. " // adopt me",
+            Parent = topo, Text = "Samhub", Position = UDim2.new(0, 54, 0, 9), Size = UDim2.new(0, 220, 0, 22),
+            Font = Tema.fonteTitulo, TextSize = 20, TextColor3 = Tema.texto,
         })
+        C.texto({
+            Parent = topo, Text = "entrega automática · v" .. Config.VERSAO, Position = UDim2.new(0, 55, 0, 30),
+            Size = UDim2.new(0, 220, 0, 12), TextSize = 10, TextColor3 = Tema.suave,
+        })
+
         local chip = C.criar("Frame", {
-            Parent = topo, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -62, 0.5, 0),
-            Size = UDim2.new(0, 64, 0, 18), BackgroundColor3 = Tema.painel2,
-        }, { C.canto(9) })
-        local bordaChip = C.borda(Tema.apagado)
-        bordaChip.Parent = chip
+            Parent = topo, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -78, 0.5, 2),
+            Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = CINZA_CLARO,
+        }, { C.redondo(), C.padding(0, 11, 0, 23) })
+        local pontoChip = C.criar("Frame", {
+            Parent = chip, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -12, 0.5, 0),
+            Size = UDim2.new(0, 7, 0, 7), BackgroundColor3 = Tema.suave,
+        }, { C.redondo() })
         local textoChip = C.texto({
-            Parent = chip, Size = UDim2.new(1, 0, 1, 0), Font = Tema.fonteMono, TextSize = 9,
-            TextXAlignment = Enum.TextXAlignment.Center, Text = "OFF",
+            Parent = chip, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+            Font = Tema.fonteForte, TextSize = 10, TextColor3 = Tema.suave, Text = "Desligado",
         })
         local botaoMin = C.icone({
-            Parent = topo, Texto = "-", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -34, 0.5, 0),
+            Parent = topo, Texto = "–", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -46, 0.5, 2),
         })
         C.icone({
-            Parent = topo, Texto = "X", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+            Parent = topo, Texto = "×", TextSize = 15, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 2),
             CorHover = Tema.vermelho, OnClick = function() App.fechar() end,
+        })
+        arrastavel(moldura, topo, maid)
+
+        local ABAS_INFO = {
+            { nome = "Entrega" }, { nome = "Fila" }, { nome = "Histórico" }, { nome = "Ajustes" },
+            { nome = "Diagnóstico" }, { nome = "Registro" }, { nome = "Site" },
+        }
+        local trilhoAbas = C.criar("Frame", {
+            Parent = janela, BackgroundColor3 = Tema.painel, Position = UDim2.new(0, 12, 0, TOPO),
+            Size = UDim2.new(1, -24, 0, ABAS),
+        }, {
+            C.redondo(), C.borda(Tema.borda), C.padding(3, 3, 3, 3),
+            C.criar("UIListLayout", {
+                FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+                Padding = UDim.new(0, 2), VerticalAlignment = Enum.VerticalAlignment.Center,
+            }),
         })
 
         local conteudo = C.criar("Frame", {
-            Parent = area, BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, TOPO), Size = UDim2.new(1, 0, 1, -TOPO),
+            Parent = janela, BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, TOPO + ABAS + 8),
+            Size = UDim2.new(1, 0, 1, -(TOPO + ABAS + 8 + BARRA + 14)),
         })
 
-        arrastavel(moldura, topo, maid)
-
-        local ABAS = {
-            { icone = "🚚", nome = "ENTREGA" },
-            { icone = "📦", nome = "FILA" },
-            { icone = "📜", nome = "HISTÓRICO" },
-            { icone = "⚙️", nome = "AJUSTES" },
-            { icone = "🧪", nome = "DIAGNÓSTICO" },
-            { icone = "📟", nome = "REGISTRO" },
-            { icone = "🌐", nome = "SITE" },
-        }
         local itensNav, paginas, aoAbrirAba = {}, {}, {}
         local abaAtual = 1
+        local larguraAba = 1 / #ABAS_INFO
 
         local function irPara(i)
             abaAtual = i
             for j, pg in ipairs(paginas) do pg.Visible = (j == i) end
-            for j, item in ipairs(itensNav) do
+            for j, botao in ipairs(itensNav) do
                 local ativo = j == i
-                C.tween(item.botao, { BackgroundTransparency = se(ativo, 0.8, 1), TextTransparency = se(ativo, 0, 0.45) })
-                item.barra.Visible = ativo
+                C.tween(botao, {
+                    BackgroundTransparency = se(ativo, 0, 1),
+                    TextColor3 = se(ativo, Tema.branco, Tema.suave),
+                })
             end
             local pagina = paginas[i]
             if pagina then
@@ -249,63 +233,66 @@ return function(App)
                     end
                 end
             end
-            tituloPagina.Text = "> " .. ABAS[i].nome
             if aoAbrirAba[i] then task.spawn(aoAbrirAba[i]) end
         end
 
-        for i, aba in ipairs(ABAS) do
+        for i, aba in ipairs(ABAS_INFO) do
             local botao = C.criar("TextButton", {
-                Parent = nav, LayoutOrder = i, Text = aba.icone, AutoButtonColor = false,
-                BackgroundColor3 = Tema.rosa, BackgroundTransparency = 1, Size = UDim2.new(0, 32, 0, 32),
-                Font = Tema.fonte, TextSize = 15, TextTransparency = 0.45,
-            }, { C.canto(8) })
-            local barra = C.criar("Frame", {
-                Parent = botao, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, -8, 0.5, 0), Size = UDim2.new(0, 3, 0, 18), Visible = false,
-            }, { C.canto(2), C.gradiente(90) })
+                Parent = trilhoAbas, LayoutOrder = i, Text = aba.nome, AutoButtonColor = false,
+                BackgroundColor3 = Tema.lilas, BackgroundTransparency = 1, Size = UDim2.new(larguraAba, -2, 1, 0),
+                Font = Tema.fonteMedia, TextSize = 11, TextColor3 = Tema.suave,
+            }, { C.redondo() })
+            botao.MouseEnter:Connect(function()
+                if abaAtual ~= i and not (UIS.TouchEnabled and not UIS.MouseEnabled) then
+                    C.tween(botao, { TextColor3 = Tema.lilasEscuro })
+                end
+            end)
+            botao.MouseLeave:Connect(function()
+                if abaAtual ~= i then C.tween(botao, { TextColor3 = Tema.suave }) end
+            end)
             botao.MouseButton1Click:Connect(function() irPara(i) end)
-            itensNav[i] = { botao = botao, barra = barra }
+            itensNav[i] = botao
             paginas[i] = C.criar("Frame", {
                 Parent = conteudo, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false,
-            }, { C.padding(8, 8, 8, 8) })
+            }, { C.padding(0, 12, 0, 12) })
         end
         local pgEntrega, pgFila, pgHistorico, pgAjustes, pgDiag, pgRegistro, pgSite = table.unpack(paginas)
 
-        local cardComprador, cardCasas = colunas(pgEntrega, 0.46)
+        local barra = C.criar("Frame", {
+            Parent = janela, BackgroundColor3 = Tema.painel, AnchorPoint = Vector2.new(0, 1),
+            Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, BARRA),
+        }, { C.canto(12), C.borda(Tema.borda) })
+        local pontoBarra = C.criar("Frame", {
+            Parent = barra, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 16, 0.5, 0),
+            Size = UDim2.new(0, 8, 0, 8), BackgroundColor3 = Tema.lilas,
+        }, { C.redondo() })
+        local textoStatus = C.texto({
+            Parent = barra, Position = UDim2.new(0, 28, 0, 0), Size = UDim2.new(1, -40, 1, 0),
+            TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, Font = Tema.fonteMedia, TextSize = 10, Text = "",
+        })
+
+        local cardComprador, cardCasas = colunas(pgEntrega, 0.45)
 
         C.cabecalho(cardComprador, 1, nil, "Comprador")
-        local caixaStatus = C.criar("Frame", {
-            Parent = cardComprador, LayoutOrder = 2, BackgroundColor3 = Tema.painel2,
-            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-        }, { C.canto(5), C.padding(6, 8, 6, 10) })
-        local barraStatus = C.criar("Frame", {
-            Parent = caixaStatus, BackgroundColor3 = Tema.rosa, BorderSizePixel = 0,
-            Position = UDim2.new(0, -10, 0, -6), Size = UDim2.new(0, 2, 1, 12),
-        })
-        local textoStatus = C.texto({
-            Parent = caixaStatus, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            TextWrapped = true, Font = Tema.fonteMono, TextSize = 10, Text = "",
-        })
-
         local caixaNick = C.input({
-            Parent = cardComprador, LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 26),
+            Parent = cardComprador, LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 30),
             Placeholder = "username do comprador", Prefixo = "@",
         })
 
         local buscando = false
-        local linhaAtivar = C.linha(cardComprador, 4, 28)
+        local linhaAtivar = C.linha(cardComprador, 4, 30)
         local botaoAtivar = C.botao({
-            Parent = linhaAtivar, Texto = "ATIVAR", Variante = "primario",
-            Size = UDim2.new(0.62, -3, 1, 0), TextSize = 12,
+            Parent = linhaAtivar, Texto = "Ativar", Variante = "primario",
+            Size = UDim2.new(0.6, -3, 1, 0), TextSize = 12,
         })
         local renderCasas
         C.botao({
-            Parent = linhaAtivar, Texto = "+ FILA", Position = UDim2.new(0.62, 3, 0, 0),
-            Size = UDim2.new(0.38, -3, 1, 0), TextSize = 11,
+            Parent = linhaAtivar, Texto = "+ Fila", Position = UDim2.new(0.6, 3, 0, 0),
+            Size = UDim2.new(0.4, -3, 1, 0), TextSize = 11,
             OnClick = function()
                 local ok, msg = Fila.adicionar(caixaNick.Text, casaMarcada())
                 if ok then
-                    Utils.setStatus("Na fila: " .. #Fila.listar() .. " entrega(s). Marque a próxima casa ou abra a aba 📦", "info")
+                    Utils.setStatus("Na fila: " .. #Fila.listar() .. " entrega(s). Marque a próxima casa ou abra a aba Fila", "info")
                     E.casasSelecionadas = {}
                     renderCasas()
                 else
@@ -314,78 +301,91 @@ return function(App)
             end,
         })
 
-        local linhaControle = C.linha(cardComprador, 5, 24)
+        local linhaControle = C.linha(cardComprador, 5, 26)
         local botaoPausa = C.botao({
-            Parent = linhaControle, Texto = "PAUSAR", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
+            Parent = linhaControle, Texto = "Pausar", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
             OnClick = function() Trade.alternarPausa() end,
         })
         C.botao({
-            Parent = linhaControle, Texto = "RESETAR", Position = UDim2.new(0.5, 3, 0, 0),
+            Parent = linhaControle, Texto = "Resetar", Position = UDim2.new(0.5, 3, 0, 0),
             Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
             OnClick = function()
                 Trade.resetar()
                 caixaNick.Text = ""
             end,
         })
-        local linhaCasa = C.linha(cardComprador, 6, 24)
+        local linhaCasa = C.linha(cardComprador, 6, 26)
         C.botao({
-            Parent = linhaCasa, Texto = "📮 À VENDA", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
+            Parent = linhaCasa, Texto = "📮 À venda", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
             OnClick = function() task.spawn(Casa.listarParaTroca) end,
         })
         C.botao({
-            Parent = linhaCasa, Texto = "🔎 CONFERIR", Position = UDim2.new(0.5, 3, 0, 0),
+            Parent = linhaCasa, Texto = "🔎 Conferir", Position = UDim2.new(0.5, 3, 0, 0),
             Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
             OnClick = function() task.spawn(Casa.conferirVenda) end,
+        })
+
+        local caixaEscolhida = caixaClara({
+            Parent = cardComprador, LayoutOrder = 7, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+        }, { C.padding(8, 10, 8, 10) })
+        local textoEscolhida = C.texto({
+            Parent = caixaEscolhida, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            TextWrapped = true, RichText = true, TextSize = 10, TextColor3 = Tema.suave, Text = "",
         })
 
         semLista(cardCasas)
         C.cabecalho(cardCasas, 0, nil, "Casas")
         local contador = C.texto({
-            Parent = cardCasas, Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Right,
-            Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.suave, Text = "",
+            Parent = cardCasas, Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Right,
+            TextSize = 10, TextColor3 = Tema.suave, Text = "", TextTruncate = Enum.TextTruncate.AtEnd,
         })
         local caixaBusca = C.input({
-            Parent = cardCasas, Position = UDim2.new(0, 0, 0, 20), Size = UDim2.new(1, -80, 0, 24),
-            Placeholder = "filtrar...", Prefixo = "/",
+            Parent = cardCasas, Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, -86, 0, 26),
+            Placeholder = "procurar casa...", Prefixo = "🔍",
         })
         C.botao({
-            Parent = cardCasas, Texto = "ESCANEAR", Variante = "primario",
-            Position = UDim2.new(1, -74, 0, 20), Size = UDim2.new(0, 74, 0, 24), TextSize = 10,
+            Parent = cardCasas, Texto = "Escanear", Variante = "lilas",
+            Position = UDim2.new(1, -80, 0, 22), Size = UDim2.new(0, 80, 0, 26), TextSize = 10,
             OnClick = function() task.spawn(Scanner.escanear) end,
         })
-        local fundoLista = C.criar("Frame", {
-            Parent = cardCasas, BackgroundColor3 = Tema.painel2, Position = UDim2.new(0, 0, 0, 50),
-            Size = UDim2.new(1, 0, 1, -50),
-        }, { C.canto(5) })
+        local fundoLista = caixaClara({
+            Parent = cardCasas, Position = UDim2.new(0, 0, 0, 54), Size = UDim2.new(1, 0, 1, -54),
+        })
         local listaCasas = scroll(fundoLista, { Size = UDim2.new(1, 0, 1, 0) })
         C.padding(4).Parent = listaCasas
         C.lista(2).Parent = listaCasas
         local avisoVazio = C.texto({
             Parent = fundoLista, Size = UDim2.new(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
-            Font = Tema.fonteMono, TextColor3 = Tema.apagado, TextSize = 10, TextWrapped = true,
-            Text = "abra MY HOMES no jogo\ne toque em ESCANEAR",
+            TextColor3 = Tema.suave, TextSize = 10, TextWrapped = true,
+            Text = "Abra o MY HOMES no jogo\ne toque em Escanear",
         })
 
         local function atualizarContador()
             local marcada = casaMarcada()
-            contador.Text = se(marcada ~= nil, "vender: " .. tostring(marcada), #E.todasAsCasas .. " casa(s) // marque 1")
+            contador.Text = se(marcada ~= nil, "1 marcada", #E.todasAsCasas .. " casa(s) · marque 1")
+            if marcada then
+                textoEscolhida.Text = '🏠 <font color="#3B2F4A"><b>' .. Utils.escaparRich(tostring(marcada)) .. "</b></font>\nvai ser vendida para o @ acima"
+            else
+                textoEscolhida.Text = "🏠 Nenhuma casa marcada\nescolha uma na lista ao lado"
+            end
         end
 
         local function criarLinhaCasa(casa, ordem)
             local marcada = E.casasSelecionadas[casa.nome] == true
             local linha = C.criar("TextButton", {
                 Parent = listaCasas, LayoutOrder = ordem, Text = "", AutoButtonColor = false,
-                BackgroundColor3 = Tema.rosa, BackgroundTransparency = se(marcada, 0.85, 1), Size = UDim2.new(1, 0, 0, 24),
-            }, { C.canto(4) })
-            local caixa = C.criar("Frame", {
-                Parent = linha, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0),
-                Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = se(marcada, Tema.rosa, Tema.painel),
-            }, { C.canto(3), C.borda(se(marcada, Tema.rosa, Tema.apagado)) })
+                BackgroundColor3 = se(marcada, Tema.lilasClaro, Tema.painel), BackgroundTransparency = se(marcada, 0, 1),
+                Size = UDim2.new(1, 0, 0, 26),
+            }, { C.canto(8) })
+            local bolinha = C.criar("Frame", {
+                Parent = linha, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0),
+                Size = UDim2.new(0, 14, 0, 14), BackgroundColor3 = se(marcada, Tema.lilas, Tema.painel),
+            }, { C.redondo(), C.borda(se(marcada, Tema.lilas, Tema.apagado)) })
             if marcada then
                 C.criar("Frame", {
-                    Parent = caixa, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-                    Size = UDim2.new(0, 4, 0, 4), BackgroundColor3 = Color3.new(1, 1, 1),
-                }, { C.canto(2) })
+                    Parent = bolinha, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+                    Size = UDim2.new(0, 6, 0, 6), BackgroundColor3 = Tema.branco,
+                }, { C.redondo() })
             end
             local naFila = false
             for _, p in ipairs(Fila.listar()) do
@@ -393,15 +393,15 @@ return function(App)
             end
             local textoLinha = (casa.icone or "🏠") .. " " .. Utils.escaparRich(casa.nome)
             if naFila then
-                textoLinha ..= ' <font face="RobotoMono" size="9" color="#ff3898">[fila]</font>'
+                textoLinha ..= '  <font size="9" color="#EC4899"><b>na fila</b></font>'
             end
             if casa.detalhe and casa.detalhe ~= "" then
-                textoLinha ..= '  <font face="RobotoMono" size="9" color="#7c6e8c">' .. Utils.escaparRich(casa.detalhe) .. "</font>"
+                textoLinha ..= '  <font size="9" color="#9A8AAA">' .. Utils.escaparRich(casa.detalhe) .. "</font>"
             end
             C.texto({
-                Parent = linha, Position = UDim2.new(0, 24, 0, 0), Size = UDim2.new(1, -28, 1, 0),
+                Parent = linha, Position = UDim2.new(0, 28, 0, 0), Size = UDim2.new(1, -32, 1, 0),
                 Text = textoLinha, RichText = true, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd,
-                TextColor3 = se(marcada, Tema.texto, Tema.suave),
+                Font = se(marcada, Tema.fonteMedia, Tema.fonte), TextColor3 = Tema.texto,
             })
             linha.MouseButton1Click:Connect(function()
                 if Trade.estado() ~= "inativo" then
@@ -425,7 +425,7 @@ return function(App)
                 end
             end
             avisoVazio.Visible = mostradas == 0
-            if #E.todasAsCasas > 0 and mostradas == 0 then avisoVazio.Text = "nenhuma casa com esse nome" end
+            if #E.todasAsCasas > 0 and mostradas == 0 then avisoVazio.Text = "Nenhuma casa com esse nome" end
             atualizarContador()
         end
         caixaBusca:GetPropertyChangedSignal("Text"):Connect(renderCasas)
@@ -440,7 +440,7 @@ return function(App)
                 return Utils.setStatus("Marque a casa que vai vender (lista ao lado)", "aviso")
             end
             buscando = true
-            botaoAtivar.Text = "BUSCANDO..."
+            botaoAtivar.Text = "Buscando..."
             Trade.ativar(caixaNick.Text, function(achou)
                 buscando = false
                 Utils.EstadoMudou:Fire()
@@ -455,20 +455,19 @@ return function(App)
         semLista(cardPedidos)
         C.cabecalho(cardPedidos, 0, nil, "Pedidos")
         local contadorFila = C.texto({
-            Parent = cardPedidos, Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Right,
-            Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.suave, Text = "",
+            Parent = cardPedidos, Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Right,
+            TextSize = 10, TextColor3 = Tema.suave, Text = "",
         })
-        local fundoFila = C.criar("Frame", {
-            Parent = cardPedidos, BackgroundColor3 = Tema.painel2, Position = UDim2.new(0, 0, 0, 20),
-            Size = UDim2.new(1, 0, 1, -20),
-        }, { C.canto(5) })
+        local fundoFila = caixaClara({
+            Parent = cardPedidos, Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22),
+        })
         local listaFila = scroll(fundoFila, { Size = UDim2.new(1, 0, 1, 0) })
-        C.padding(4).Parent = listaFila
-        C.lista(3).Parent = listaFila
+        C.padding(5).Parent = listaFila
+        C.lista(4).Parent = listaFila
         local vazioFila = C.texto({
             Parent = fundoFila, Size = UDim2.new(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
-            Font = Tema.fonteMono, TextSize = 10, TextColor3 = Tema.apagado, TextWrapped = true,
-            Text = "fila vazia\n\nna aba 🚚: digite o @,\nmarque a casa e toque + FILA",
+            TextSize = 10, TextColor3 = Tema.suave, TextWrapped = true,
+            Text = "Fila vazia\n\nNa aba Entrega: digite o @,\nmarque a casa e toque em + Fila",
         })
 
         local CORES_PEDIDO = {
@@ -479,29 +478,29 @@ return function(App)
         C.cabecalho(cardControle, 1, nil, "Controle")
         local textoFila = C.texto({
             Parent = cardControle, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            TextWrapped = true, Font = Tema.fonteMono, TextSize = 10, TextColor3 = Tema.suave, Text = "",
+            TextWrapped = true, TextSize = 10, TextColor3 = Tema.suave, Text = "",
         })
         local botaoIniciar = C.botao({
-            Parent = cardControle, LayoutOrder = 3, Texto = "INICIAR FILA", Variante = "primario",
-            Size = UDim2.new(1, 0, 0, 28), TextSize = 11,
+            Parent = cardControle, LayoutOrder = 3, Texto = "Iniciar fila", Variante = "primario",
+            Size = UDim2.new(1, 0, 0, 30), TextSize = 11,
             OnClick = function()
                 if Fila.rodando() then Fila.parar() else Fila.iniciar() end
             end,
         })
-        local linhaFila = C.linha(cardControle, 4, 22)
+        local linhaFila = C.linha(cardControle, 4, 24)
         C.botao({
-            Parent = linhaFila, Texto = "PULAR", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
+            Parent = linhaFila, Texto = "Pular", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 10,
             OnClick = function() Fila.pular() end,
         })
         C.botao({
-            Parent = linhaFila, Texto = "LIMPAR", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
+            Parent = linhaFila, Texto = "Limpar", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
             TextSize = 10, OnClick = function() Fila.limpar() end,
         })
         C.cabecalho(cardControle, 5, nil, "Concluídos")
         local listaFeitos = C.criar("Frame", {
             Parent = cardControle, LayoutOrder = 6, BackgroundTransparency = 1,
             Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-        }, { C.lista(2) })
+        }, { C.lista(3) })
 
         local function renderFila()
             for _, filho in ipairs(listaFila:GetChildren()) do
@@ -512,28 +511,35 @@ return function(App)
                 local cor = CORES_PEDIDO[ped.estado] or Tema.suave
                 local linha = C.criar("Frame", {
                     Parent = listaFila, LayoutOrder = i, BackgroundColor3 = Tema.painel,
-                    Size = UDim2.new(1, 0, 0, 30),
-                }, { C.canto(4) })
-                C.texto({
-                    Parent = linha, Text = string.format("%02d", i), Position = UDim2.new(0, 6, 0, 0),
-                    Size = UDim2.new(0, 18, 1, 0), Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.apagado,
+                    Size = UDim2.new(1, 0, 0, 34),
+                }, { C.canto(9), C.borda(Tema.borda) })
+                C.criar("Frame", {
+                    Parent = linha, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0),
+                    Size = UDim2.new(0, 20, 0, 20), BackgroundColor3 = Tema.lilasClaro,
+                }, {
+                    C.redondo(),
+                    C.texto({
+                        Text = tostring(i), Size = UDim2.new(1, 0, 1, 0), Font = Tema.fonteForte, TextSize = 9,
+                        TextColor3 = Tema.lilasEscuro, TextXAlignment = Enum.TextXAlignment.Center,
+                    }),
                 })
                 C.texto({
                     Parent = linha, Text = "🏠 " .. ped.casa .. (ped.tipo and ("  ·  " .. ped.tipo) or ""),
-                    Position = UDim2.new(0, 26, 0, 2), Size = UDim2.new(1, -60, 0, 14), TextSize = 10,
-                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    Position = UDim2.new(0, 36, 0, 3), Size = UDim2.new(1, -70, 0, 15), TextSize = 10,
+                    Font = Tema.fonteMedia, TextTruncate = Enum.TextTruncate.AtEnd,
                 })
                 C.texto({
-                    Parent = linha, Text = "@" .. ped.nick .. "  " .. string.upper(ped.estado) .. (ped.detalhe and (" · " .. ped.detalhe) or ""),
-                    Position = UDim2.new(0, 26, 0, 15), Size = UDim2.new(1, -60, 0, 12), Font = Tema.fonteMono,
+                    Parent = linha, Text = "@" .. ped.nick .. "  ·  " .. capitalizar(ped.estado) .. (ped.detalhe and (" · " .. ped.detalhe) or ""),
+                    Position = UDim2.new(0, 36, 0, 18), Size = UDim2.new(1, -70, 0, 12),
                     TextSize = 9, TextColor3 = cor, TextTruncate = Enum.TextTruncate.AtEnd,
                 })
                 if not (Fila.rodando() and i == 1) then
-                    C.botao({
-                        Parent = linha, Texto = "X", Position = UDim2.new(1, -26, 0.5, -10),
-                        Size = UDim2.new(0, 20, 0, 20), TextSize = 9,
+                    local remover = C.botao({
+                        Parent = linha, Texto = "×", Position = UDim2.new(1, -30, 0.5, -11),
+                        Size = UDim2.new(0, 22, 0, 22), TextSize = 13,
                         OnClick = function() Fila.remover(i) end,
                     })
+                    remover:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
                 end
             end
             vazioFila.Visible = #pedidos == 0
@@ -545,19 +551,19 @@ return function(App)
             for i, f in ipairs(Fila.feitos()) do
                 if i > 5 then break end
                 C.texto({
-                    Parent = listaFeitos, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 12), Font = Tema.fonteMono,
+                    Parent = listaFeitos, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 12),
                     TextSize = 9, TextColor3 = CORES_PEDIDO[f.estado] or Tema.suave, TextTruncate = Enum.TextTruncate.AtEnd,
-                    Text = f.hora .. " " .. f.casa .. " > @" .. f.nick,
+                    Text = f.hora .. "  " .. f.casa .. " → @" .. f.nick,
                 })
             end
 
             if Fila.rodando() then
-                textoFila.Text = "> rodando: entregando uma por vez"
-                botaoIniciar.Text = "PARAR FILA"
+                textoFila.Text = "Rodando: entregando uma por vez"
+                botaoIniciar.Text = "Parar fila"
                 C.pintar(botaoIniciar, Tema.vermelho)
             else
-                textoFila.Text = "> parada"
-                botaoIniciar.Text = "INICIAR FILA"
+                textoFila.Text = "Parada"
+                botaoIniciar.Text = "Iniciar fila"
                 C.pintar(botaoIniciar, Tema.rosa)
             end
         end
@@ -571,24 +577,18 @@ return function(App)
         local CORES_RESULTADO = { finalizado = Tema.verde, recusado = Tema.vermelho, cancelado = Tema.amarelo }
         local numeros = {}
         for i, info in ipairs({ { "finalizado", "finalizados" }, { "recusado", "recusados" }, { "cancelado", "cancelados" } }) do
-            local card = C.criar("Frame", {
-                Parent = cardResumo, LayoutOrder = 1 + i, BackgroundColor3 = Tema.painel2, Size = UDim2.new(1, 0, 0, 34),
-            }, { C.canto(5) })
-            C.criar("Frame", {
-                Parent = card, BackgroundColor3 = CORES_RESULTADO[info[1]], BorderSizePixel = 0,
-                Position = UDim2.new(0, 0, 0, 8), Size = UDim2.new(0, 2, 1, -16),
-            })
+            local card = caixaClara({ Parent = cardResumo, LayoutOrder = 1 + i, Size = UDim2.new(1, 0, 0, 36) })
             numeros[info[1]] = C.texto({
-                Parent = card, Text = "0", Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(0, 40, 1, 0),
-                Font = Tema.fonteMono, TextSize = 16, TextColor3 = CORES_RESULTADO[info[1]],
+                Parent = card, Text = "0", Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(0, 40, 1, 0),
+                Font = Tema.fonteTitulo, TextSize = 18, TextColor3 = CORES_RESULTADO[info[1]],
             })
             C.texto({
-                Parent = card, Text = info[2], Position = UDim2.new(0, 50, 0, 0), Size = UDim2.new(1, -54, 1, 0),
-                Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.suave,
+                Parent = card, Text = info[2], Position = UDim2.new(0, 52, 0, 0), Size = UDim2.new(1, -56, 1, 0),
+                TextSize = 10, TextColor3 = Tema.suave,
             })
         end
         C.botao({
-            Parent = cardResumo, LayoutOrder = 10, Texto = "COPIAR", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = cardResumo, LayoutOrder = 10, Texto = "Copiar", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function()
                 local texto = Historico.texto()
                 Utils.log("histórico:\n" .. texto, "debug")
@@ -596,18 +596,18 @@ return function(App)
             end,
         })
         C.botao({
-            Parent = cardResumo, LayoutOrder = 11, Texto = "LIMPAR", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = cardResumo, LayoutOrder = 11, Texto = "Limpar", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function() Historico.limpar() end,
         })
 
         semLista(cardLista)
         C.cabecalho(cardLista, 0, nil, "Últimos trades")
-        local listaHist = scroll(cardLista, { Position = UDim2.new(0, 0, 0, 20), Size = UDim2.new(1, 0, 1, -20) })
+        local listaHist = scroll(cardLista, { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22) })
         C.lista(4).Parent = listaHist
         local vazioHist = C.texto({
-            Parent = cardLista, Position = UDim2.new(0, 0, 0, 20), Size = UDim2.new(1, 0, 1, -20),
-            Font = Tema.fonteMono, TextSize = 10, TextColor3 = Tema.apagado,
-            TextXAlignment = Enum.TextXAlignment.Center, Text = "nenhum trade ainda",
+            Parent = cardLista, Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22),
+            TextSize = 10, TextColor3 = Tema.suave,
+            TextXAlignment = Enum.TextXAlignment.Center, Text = "Nenhum trade ainda",
         })
 
         local function renderHistorico()
@@ -618,31 +618,29 @@ return function(App)
             for i, r in ipairs(Historico.listar()) do
                 cont[r.resultado] = (cont[r.resultado] or 0) + 1
                 local cor = CORES_RESULTADO[r.resultado] or Tema.apagado
-                local card = C.criar("Frame", {
-                    Parent = listaHist, LayoutOrder = i, BackgroundColor3 = Tema.painel2, Size = UDim2.new(1, -4, 0, 32),
-                }, { C.canto(5) })
+                local card = caixaClara({ Parent = listaHist, LayoutOrder = i, Size = UDim2.new(1, -5, 0, 34) })
                 C.criar("Frame", {
                     Parent = card, BackgroundColor3 = cor, AnchorPoint = Vector2.new(0, 0.5),
-                    Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 6, 0, 6),
-                }, { C.canto(3) })
+                    Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.new(0, 7, 0, 7),
+                }, { C.redondo() })
                 C.texto({
-                    Parent = card, Text = "@" .. tostring(r.nick), Position = UDim2.new(0, 20, 0, 3),
-                    Size = UDim2.new(1, -110, 0, 14), Font = Tema.fonteMedia, TextTruncate = Enum.TextTruncate.AtEnd,
+                    Parent = card, Text = "@" .. tostring(r.nick), Position = UDim2.new(0, 24, 0, 3),
+                    Size = UDim2.new(1, -116, 0, 15), Font = Tema.fonteMedia, TextTruncate = Enum.TextTruncate.AtEnd,
                 })
                 C.texto({
-                    Parent = card, Text = se(r.detalhe ~= "", r.detalhe, "-"), Position = UDim2.new(0, 20, 0, 17),
-                    Size = UDim2.new(1, -110, 0, 12), Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.apagado,
+                    Parent = card, Text = se(r.detalhe ~= "", r.detalhe, "-"), Position = UDim2.new(0, 24, 0, 18),
+                    Size = UDim2.new(1, -116, 0, 12), TextSize = 9, TextColor3 = Tema.suave,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                 })
                 C.texto({
-                    Parent = card, Text = string.upper(tostring(r.resultado)), AnchorPoint = Vector2.new(1, 0),
-                    Position = UDim2.new(1, -8, 0, 3), Size = UDim2.new(0, 90, 0, 14), Font = Tema.fonteMono,
+                    Parent = card, Text = capitalizar(r.resultado), AnchorPoint = Vector2.new(1, 0),
+                    Position = UDim2.new(1, -10, 0, 3), Size = UDim2.new(0, 90, 0, 15), Font = Tema.fonteForte,
                     TextSize = 9, TextColor3 = cor, TextXAlignment = Enum.TextXAlignment.Right,
                 })
                 C.texto({
                     Parent = card, Text = tostring(r.hora), AnchorPoint = Vector2.new(1, 0),
-                    Position = UDim2.new(1, -8, 0, 17), Size = UDim2.new(0, 90, 0, 12), Font = Tema.fonteMono,
-                    TextSize = 9, TextColor3 = Tema.apagado, TextXAlignment = Enum.TextXAlignment.Right,
+                    Position = UDim2.new(1, -10, 0, 18), Size = UDim2.new(0, 90, 0, 12),
+                    TextSize = 9, TextColor3 = Tema.suave, TextXAlignment = Enum.TextXAlignment.Right,
                 })
             end
             for chave, rotulo in pairs(numeros) do rotulo.Text = tostring(cont[chave] or 0) end
@@ -650,12 +648,12 @@ return function(App)
         end
         maid:Add(Historico.Mudou:Connect(renderHistorico))
 
-        local cardTrade, cardTempo = colunas(pgAjustes, 0.55)
+        local cardTrade, cardTempo = colunas(pgAjustes, 0.56)
         semLista(cardTrade)
         C.cabecalho(cardTrade, 0, nil, "Automação")
-        local listaToggles = scroll(cardTrade, { Position = UDim2.new(0, 0, 0, 20), Size = UDim2.new(1, 0, 1, -20) })
-        C.padding(0, 6, 0, 0).Parent = listaToggles
-        C.lista(4).Parent = listaToggles
+        local listaToggles = scroll(cardTrade, { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22) })
+        C.padding(0, 8, 0, 0).Parent = listaToggles
+        C.lista(5).Parent = listaToggles
         local function toggle(ordem, chave, texto, descricao)
             C.toggle({
                 Parent = listaToggles, LayoutOrder = ordem, Texto = texto, Descricao = descricao, Valor = S[chave],
@@ -671,13 +669,15 @@ return function(App)
         toggle(5, "CONFERIR_VENDA", "Conferir após listar", "confere a casa marcada")
         toggle(6, "RECUSAR_OUTROS", "Recusar outras pessoas", "desligado: só ignora")
         toggle(7, "VERIFICAR_CASA", "Conferir casa no trade", "só se a casa aparecer")
-        toggle(8, "MINIMIZAR_AUTO", "Minimizar ao trabalhar", "o menu sai da frente dos cliques")
-        toggle(9, "POPUPS", "Popups ao vivo", "mostra o que ele está fazendo")
-        toggle(10, "CONFERIR_ENTREGA", "Conferir após o trade", "a casa sumiu da lista MY HOMES?")
-        toggle(11, "AUTO_CASH_OUT", "Cash Out automático", "cheque do banco: marca e saca")
-        toggle(12, "ANTI_AFK", "Anti-inatividade", "o jogo não te tira depois de 20 min")
-        toggle(13, "NEGAR_VER_ITENS", "Negar 'ver seus itens'", "marca 'sempre' e aperta No")
-        toggle(14, "FECHAR_ITEM_RECEBIDO", "Fechar item recebido", "aperta Done na tela do item")
+        toggle(8, "TENTAR_DE_NOVO", "Tentar de novo sozinho", "falhou? tenta mais 1 vez sozinho")
+        toggle(9, "VOLTAR_SE_CAIR", "Voltar se o Roblox cair", "reconecta e liga o script de novo")
+        toggle(10, "MINIMIZAR_AUTO", "Minimizar ao trabalhar", "o menu sai da frente dos cliques")
+        toggle(11, "POPUPS", "Popups ao vivo", "mostra o que ele está fazendo")
+        toggle(12, "CONFERIR_ENTREGA", "Conferir após o trade", "a casa sumiu da lista MY HOMES?")
+        toggle(13, "AUTO_CASH_OUT", "Cash Out automático", "cheque do banco: marca e saca")
+        toggle(14, "ANTI_AFK", "Anti-inatividade", "o jogo não te tira depois de 20 min")
+        toggle(15, "NEGAR_VER_ITENS", "Negar 'ver seus itens'", "marca 'sempre' e aperta No")
+        toggle(16, "FECHAR_ITEM_RECEBIDO", "Fechar item recebido", "aperta Done na tela do item")
 
         C.cabecalho(cardTempo, 1, nil, "Tempo")
         local function stepper(ordem, chave, texto, minimo, maximo, passo)
@@ -695,21 +695,21 @@ return function(App)
         stepper(4, "DELAY_MAX", "Atraso máx.", 0.2, 8, 0.1)
         C.cabecalho(cardTempo, 5, nil, "Caixa de correio")
         C.botao({
-            Parent = cardTempo, LayoutOrder = 6, Texto = "📍 ESTOU NA CAIXA", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = cardTempo, LayoutOrder = 6, Texto = "📍 Estou na caixa", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function() task.spawn(Casa.salvarPosicaoCaixa) end,
         })
         C.botao({
-            Parent = cardTempo, LayoutOrder = 7, Texto = "ESQUECER CAIXA", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = cardTempo, LayoutOrder = 7, Texto = "Esquecer caixa", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function() Casa.esquecerCaixas() end,
         })
         C.texto({
-            Parent = cardTempo, LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 12), Font = Tema.fonteMono, TextSize = 9,
+            Parent = cardTempo, LayoutOrder = 8, Size = UDim2.new(1, 0, 0, 12), TextSize = 9,
             TextColor3 = se(Utils.temArquivos, Tema.verde, Tema.amarelo),
-            Text = se(Utils.temArquivos, "● ajustes salvos em arquivo", "● executor não salva arquivos"),
+            Text = se(Utils.temArquivos, "● ajustes salvos em arquivo", "● o executor não salva arquivos"),
         })
         C.texto({
-            Parent = cardTempo, LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 12), Font = Tema.fonteMono, TextSize = 9,
-            TextColor3 = Tema.apagado, Text = S.TECLA_MENU.Name .. " / logo = esconder",
+            Parent = cardTempo, LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 12), TextSize = 9,
+            TextColor3 = Tema.suave, Text = S.TECLA_MENU.Name .. " ou o gatinho = esconder",
         })
 
         local cardExec, cardJogo = colunas(pgDiag, 0.5)
@@ -725,25 +725,25 @@ return function(App)
         local dMetodo = C.info(cardExec, 7, "último clique")
         local linhaMapa = C.linha(cardExec, 8, 22)
         C.botao({
-            Parent = linhaMapa, Texto = "MAPA TRADE", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 9,
+            Parent = linhaMapa, Texto = "Mapa trade", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 9,
             OnClick = function() Mapeador.mapearTrade() end,
         })
         C.botao({
-            Parent = linhaMapa, Texto = "MAPA CASAS", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
+            Parent = linhaMapa, Texto = "Mapa casas", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
             TextSize = 9, OnClick = function() Mapeador.mapearCasas() end,
         })
         local linhaMapa2 = C.linha(cardExec, 9, 22)
         C.botao({
-            Parent = linhaMapa2, Texto = "MAPA CAIXA", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 9,
+            Parent = linhaMapa2, Texto = "Mapa caixa", Size = UDim2.new(0.5, -3, 1, 0), TextSize = 9,
             OnClick = function() task.spawn(Casa.mapear) end,
         })
         C.botao({
-            Parent = linhaMapa2, Texto = "MAPA TELA", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
+            Parent = linhaMapa2, Texto = "Mapa tela", Position = UDim2.new(0.5, 3, 0, 0), Size = UDim2.new(0.5, -3, 1, 0),
             TextSize = 9, OnClick = function() Mapeador.mapear() end,
         })
         local linhaBotoes = C.linha(cardExec, 10, 22)
         C.botao({
-            Parent = linhaBotoes, Texto = "BOTÕES TRAVADOS (COPIAR)", Size = UDim2.new(1, 0, 1, 0), TextSize = 9,
+            Parent = linhaBotoes, Texto = "Botões travados (copiar)", Size = UDim2.new(1, 0, 1, 0), TextSize = 9,
             OnClick = function()
                 local texto = Utils.diagnosticoBotoes()
                 Utils.log(texto, "info")
@@ -812,8 +812,8 @@ return function(App)
             end
         end
         C.botao({
-            Parent = cardJogo, LayoutOrder = 10, Texto = "ATUALIZAR", Variante = "primario",
-            Size = UDim2.new(1, 0, 0, 22), TextSize = 10, OnClick = function() atualizarDiagnostico(true) end,
+            Parent = cardJogo, LayoutOrder = 10, Texto = "Atualizar", Variante = "lilas",
+            Size = UDim2.new(1, 0, 0, 24), TextSize = 10, OnClick = function() atualizarDiagnostico(true) end,
         })
 
         local rodadaDiag = 0
@@ -830,23 +830,23 @@ return function(App)
         local cardReg = C.card({ Parent = pgRegistro, Lista = false })
         C.cabecalho(cardReg, 0, nil, "Registro")
         C.botao({
-            Parent = cardReg, Texto = "COPIAR", Position = UDim2.new(1, -122, 0, -3),
-            Size = UDim2.new(0, 58, 0, 20), TextSize = 9,
+            Parent = cardReg, Texto = "Copiar", Position = UDim2.new(1, -130, 0, -3),
+            Size = UDim2.new(0, 62, 0, 22), TextSize = 9,
             OnClick = function()
                 Utils.setStatus(se(Utils.copiar(Utils.textoRegistro()), "Registro copiado", "Não deu para copiar"), "info")
             end,
         })
         C.botao({
-            Parent = cardReg, Texto = "LIMPAR", Position = UDim2.new(1, -58, 0, -3),
-            Size = UDim2.new(0, 58, 0, 20), TextSize = 9,
+            Parent = cardReg, Texto = "Limpar", Position = UDim2.new(1, -62, 0, -3),
+            Size = UDim2.new(0, 62, 0, 22), TextSize = 9,
             OnClick = function()
                 table.clear(Utils.registro)
                 Utils.RegistroMudou:Fire()
             end,
         })
-        local fundoReg = C.criar("Frame", {
-            Parent = cardReg, BackgroundColor3 = Tema.fundo, Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 1, -24),
-        }, { C.canto(5), C.borda() })
+        local fundoReg = caixaClara({
+            Parent = cardReg, Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 1, -26),
+        }, { C.borda(Tema.borda) })
         local listaReg = scroll(fundoReg, { Size = UDim2.new(1, 0, 1, 0) })
         C.padding(6, 8, 6, 8).Parent = listaReg
         C.lista(2).Parent = listaReg
@@ -860,10 +860,11 @@ return function(App)
             for i, r in ipairs(Utils.registro) do
                 if i > 80 then break end
                 local cor = Tema.status[r.tipo] or Tema.suave
+                if r.tipo == "info" then cor = Tema.texto end
                 C.texto({
                     Parent = listaReg, LayoutOrder = i, Size = UDim2.new(1, -4, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                     TextWrapped = true, RichText = true, Font = Tema.fonteMono, TextSize = 9, TextColor3 = cor,
-                    Text = '<font color="#584f68">' .. r.hora .. "</font> " .. Utils.escaparRich(r.texto),
+                    Text = '<font color="#B0A4BE">' .. r.hora .. "</font> " .. Utils.escaparRich(r.texto),
                 })
             end
         end
@@ -876,37 +877,36 @@ return function(App)
 
         local cardConta, cardSite = colunas(pgSite, 0.52)
         C.cabecalho(cardConta, 1, nil, "Conta do site")
-        local caixaConta = C.criar("Frame", {
-            Parent = cardConta, LayoutOrder = 2, BackgroundColor3 = Tema.painel2,
-            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-        }, { C.canto(6), C.padding(8, 10, 8, 10), C.borda(Tema.borda, 1, 0.2) })
+        local caixaConta = caixaClara({
+            Parent = cardConta, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+        }, { C.padding(9, 10, 9, 10) })
         local textoConta = C.texto({
             Parent = caixaConta, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            TextWrapped = true, RichText = true, Font = Tema.fonteMono, TextSize = 10, Text = "",
+            TextWrapped = true, RichText = true, Font = Tema.fonteMedia, TextSize = 10, Text = "",
         })
-        local linhaConta = C.linha(cardConta, 3, 26)
+        local linhaConta = C.linha(cardConta, 3, 28)
         local botaoEntrarSite = C.botao({
-            Parent = linhaConta, Texto = "ENTRAR", Variante = "primario", Size = UDim2.new(0.55, -3, 1, 0), TextSize = 11,
+            Parent = linhaConta, Texto = "Entrar", Variante = "primario", Size = UDim2.new(0.58, -3, 1, 0), TextSize = 11,
             OnClick = function() UI.mostrarLogin() end,
         })
         C.botao({
-            Parent = linhaConta, Texto = "SAIR", Position = UDim2.new(0.55, 3, 0, 0), Size = UDim2.new(0.45, -3, 1, 0),
+            Parent = linhaConta, Texto = "Sair", Position = UDim2.new(0.58, 3, 0, 0), Size = UDim2.new(0.42, -3, 1, 0),
             TextSize = 10, OnClick = function() Site.sair() end,
         })
         C.texto({
             Parent = cardConta, LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            TextWrapped = true, Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.apagado,
-            Text = "cada celular entra com uma conta criada no site (configurações > entrega automática). a senha não fica salva aqui.",
+            TextWrapped = true, TextSize = 9, TextColor3 = Tema.suave,
+            Text = "Cada celular entra com uma conta criada no site (configurações > entrega automática). A senha não fica salva aqui.",
         })
 
         semLista(cardSite)
         C.cabecalho(cardSite, 0, nil, "Pedidos do site")
-        local listaAjSite = scroll(cardSite, { Position = UDim2.new(0, 0, 0, 20), Size = UDim2.new(1, 0, 1, -20) })
-        C.padding(0, 6, 0, 0).Parent = listaAjSite
-        C.lista(4).Parent = listaAjSite
+        local listaAjSite = scroll(cardSite, { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22) })
+        C.padding(0, 8, 0, 0).Parent = listaAjSite
+        C.lista(5).Parent = listaAjSite
         local infoSite = C.texto({
             Parent = listaAjSite, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            TextWrapped = true, Font = Tema.fonteMono, TextSize = 10, TextColor3 = Tema.suave, Text = "",
+            TextWrapped = true, RichText = true, TextSize = 10, TextColor3 = Tema.suave, Text = "",
         })
         for i, t in ipairs({
             { "SITE_LIGADO", "Buscar pedidos do site", "a cada 30 s a 2 min" },
@@ -921,14 +921,14 @@ return function(App)
             })
         end
         C.botao({
-            Parent = listaAjSite, LayoutOrder = 10, Texto = "BUSCAR AGORA", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = listaAjSite, LayoutOrder = 10, Texto = "Buscar agora", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function() Site.buscarAgora() end,
         })
         C.botao({
-            Parent = listaAjSite, LayoutOrder = 11, Texto = "MANDAR CASINHAS PRO SITE", Size = UDim2.new(1, 0, 0, 22), TextSize = 10,
+            Parent = listaAjSite, LayoutOrder = 11, Texto = "Mandar casinhas pro site", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
             OnClick = function()
                 if #E.todasAsCasas == 0 then
-                    Utils.notificar("Abra o MY HOMES no jogo e toque em ESCANEAR (aba Entrega) primeiro.", "aviso")
+                    Utils.notificar("Abra o MY HOMES no jogo e toque em Escanear (aba Entrega) primeiro.", "aviso")
                 else
                     Site.enviarCasas(E.todasAsCasas)
                 end
@@ -937,30 +937,30 @@ return function(App)
 
         local function renderSite()
             local st = Site.estado
-            local cor = se(st.logado, "#3ce696", se(st.erro ~= nil, "#ff4c60", "#a094b2"))
-            textoConta.Text = string.format('<font color="%s">%s</font> %s\n<font color="#605672">%s</font>',
+            local cor = se(st.logado, "#16A34A", se(st.erro ~= nil, "#E11D48", "#9A8AAA"))
+            textoConta.Text = string.format('<font color="%s">%s</font> <b>%s</b>\n<font color="#7A6A8C">%s</font>',
                 cor, se(st.logado, "●", "○"), Utils.escaparRich(st.conta or "sem conta"), Utils.escaparRich(st.texto or ""))
-            botaoEntrarSite.Text = se(st.logado, "TROCAR CONTA", "ENTRAR")
-            infoSite.Text = string.format("> para esta conta: %d casinha(s)\n> última busca: %s\n> casinhas no site: %s",
-                st.naFila or 0, st.ultimaBusca or "-",
+            botaoEntrarSite.Text = se(st.logado, "Trocar conta", "Entrar")
+            infoSite.Text = string.format("Para esta conta: <b>%d</b> casinha(s)\nÚltima busca: %s\nCasinhas no site: %s",
+                st.naFila or 0, Utils.escaparRich(st.ultimaBusca or "-"),
                 st.casasEnviadas and string.format("%d (às %s)", st.casasEnviadas.n, st.casasEnviadas.hora) or "escaneie para mandar")
         end
         maid:Add(Site.Mudou:Connect(renderSite))
         renderSite()
 
         local login = C.criar("Frame", {
-            Parent = gui, Name = "Login", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35,
+            Parent = gui, Name = "Login", BackgroundColor3 = Tema.texto, BackgroundTransparency = 0.45,
             Size = UDim2.new(1, 0, 1, 0), ZIndex = 40, Visible = false, Active = true,
         })
         local cartaoLogin = C.criar("Frame", {
             Parent = login, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-            Size = UDim2.new(0, 290, 0, 268), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 41,
-        }, { C.canto(12), C.bordaNeon(0.25, 1.5), C.degrade(Tema.painel, Tema.fundoBaixo, 120), C.padding(18, 20, 16, 20) })
+            Size = UDim2.new(0, 290, 0, 272), BackgroundColor3 = Tema.fundo, ZIndex = 41,
+        }, { C.canto(18), C.borda(Tema.bordaForte, 1.5, 0), C.padding(18, 20, 16, 20) })
         local escalaLogin = C.criar("UIScale", { Parent = cartaoLogin })
         local function escalarLogin()
             local camera = workspace.CurrentCamera
             local tela = camera and camera.ViewportSize or Vector2.new(800, 600)
-            escalaLogin.Scale = math.clamp(math.min((tela.X - 20) / 290, (tela.Y - 20) / 268), 0.6, 1)
+            escalaLogin.Scale = math.clamp(math.min((tela.X - 20) / 290, (tela.Y - 20) / 272), 0.6, 1)
         end
         escalarLogin()
         if workspace.CurrentCamera then
@@ -968,35 +968,35 @@ return function(App)
         end
 
         local logoLogin = C.criar("Frame", {
-            Parent = cartaoLogin, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(0, 36, 0, 36), ZIndex = 42,
-        }, { C.canto(10), C.gradiente(45) })
-        C.texto({
-            Parent = logoLogin, Text = "S", Size = UDim2.new(1, 0, 1, 0), Font = Tema.fonteForte, TextSize = 18,
-            TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 43,
+            Parent = cartaoLogin, BackgroundColor3 = Tema.lilas, Size = UDim2.new(0, 36, 0, 36), ZIndex = 42,
+        }, { C.canto(12) })
+        C.gatinho({
+            Parent = logoLogin, Tamanho = 22, Cor = Tema.branco, CorOlho = Tema.lilasEscuro,
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 1), ZIndex = 43,
         })
         C.texto({
-            Parent = cartaoLogin, Text = "SAMHUB", Position = UDim2.new(0, 46, 0, 0), Size = UDim2.new(1, -46, 0, 20),
-            Font = Tema.fonteForte, TextSize = 16, ZIndex = 42,
+            Parent = cartaoLogin, Text = "Samhub", Position = UDim2.new(0, 46, 0, 0), Size = UDim2.new(1, -46, 0, 22),
+            Font = Tema.fonteTitulo, TextSize = 19, ZIndex = 42,
         })
         C.texto({
-            Parent = cartaoLogin, Text = "entre com a sua conta // v" .. Config.VERSAO, Position = UDim2.new(0, 46, 0, 20),
-            Size = UDim2.new(1, -46, 0, 14), Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.suave, ZIndex = 42,
+            Parent = cartaoLogin, Text = "entre com a sua conta · v" .. Config.VERSAO, Position = UDim2.new(0, 47, 0, 21),
+            Size = UDim2.new(1, -46, 0, 14), TextSize = 10, TextColor3 = Tema.suave, ZIndex = 42,
         })
 
         local function rotuloLogin(texto, y)
             C.texto({
-                Parent = cartaoLogin, Text = texto, Position = UDim2.new(0, 0, 0, y), Size = UDim2.new(1, 0, 0, 12),
-                Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.rosaClaro, ZIndex = 42,
+                Parent = cartaoLogin, Text = texto, Position = UDim2.new(0, 2, 0, y), Size = UDim2.new(1, 0, 0, 12),
+                Font = Tema.fonteForte, TextSize = 10, TextColor3 = Tema.suave, ZIndex = 42,
             })
         end
-        rotuloLogin("USUÁRIO", 50)
+        rotuloLogin("Usuário", 50)
         local campoUsuario = C.input({
-            Parent = cartaoLogin, Position = UDim2.new(0, 0, 0, 64), Size = UDim2.new(1, 0, 0, 30),
+            Parent = cartaoLogin, Position = UDim2.new(0, 0, 0, 65), Size = UDim2.new(1, 0, 0, 30),
             Placeholder = "ex.: celular1", Prefixo = "@",
         })
-        rotuloLogin("SENHA", 102)
+        rotuloLogin("Senha", 103)
         local campoSenha = C.inputSenha({
-            Parent = cartaoLogin, Position = UDim2.new(0, 0, 0, 116), Size = UDim2.new(1, 0, 0, 30),
+            Parent = cartaoLogin, Position = UDim2.new(0, 0, 0, 118), Size = UDim2.new(1, 0, 0, 30),
             Placeholder = "sua senha", Prefixo = "#",
         })
         for _, o in ipairs({ campoUsuario, campoSenha }) do
@@ -1006,18 +1006,18 @@ return function(App)
             end
         end
         local avisoLogin = C.texto({
-            Parent = cartaoLogin, Text = "", Position = UDim2.new(0, 0, 0, 152), Size = UDim2.new(1, 0, 0, 26),
-            Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.vermelho, TextWrapped = true, ZIndex = 42,
+            Parent = cartaoLogin, Text = "", Position = UDim2.new(0, 0, 0, 154), Size = UDim2.new(1, 0, 0, 26),
+            TextSize = 9, TextColor3 = Tema.vermelho, TextWrapped = true, ZIndex = 42,
             TextYAlignment = Enum.TextYAlignment.Top,
         })
         local botaoEntrar = C.botao({
-            Parent = cartaoLogin, Texto = "ENTRAR", Variante = "primario", Position = UDim2.new(0, 0, 0, 182),
+            Parent = cartaoLogin, Texto = "Entrar", Variante = "primario", Position = UDim2.new(0, 0, 0, 184),
             Size = UDim2.new(1, 0, 0, 32), TextSize = 12,
         })
         botaoEntrar.ZIndex = 42
         local semSite = C.criar("TextButton", {
-            Parent = cartaoLogin, Text = "usar sem o site", Position = UDim2.new(0, 0, 0, 220), Size = UDim2.new(1, 0, 0, 16),
-            BackgroundTransparency = 1, Font = Tema.fonteMono, TextSize = 9, TextColor3 = Tema.suave, ZIndex = 42,
+            Parent = cartaoLogin, Text = "usar sem o site", Position = UDim2.new(0, 0, 0, 222), Size = UDim2.new(1, 0, 0, 16),
+            BackgroundTransparency = 1, Font = Tema.fonteMedia, TextSize = 10, TextColor3 = Tema.lilas, ZIndex = 42,
         })
 
         local entrando = false
@@ -1042,13 +1042,13 @@ return function(App)
         local function entrar()
             if entrando then return end
             entrando = true
-            botaoEntrar.Text = "ENTRANDO..."
+            botaoEntrar.Text = "Entrando..."
             avisoLogin.TextColor3 = Tema.suave
             avisoLogin.Text = "conferindo..."
             task.spawn(function()
                 local ok, msg = Site.entrar(campoUsuario.Text, campoSenha.Text)
                 entrando = false
-                botaoEntrar.Text = "ENTRAR"
+                botaoEntrar.Text = "Entrar"
                 if ok then
                     esconderLogin()
                 else
@@ -1064,10 +1064,25 @@ return function(App)
         semSite.MouseButton1Click:Connect(esconderLogin)
         maid:Add(Site.PedirLogin:Connect(function() UI.mostrarLogin() end))
 
+        local vezStatus = 0
         local function mostrarStatus(texto, tipo)
-            textoStatus.Text = (Tema.icones[tipo] or "") .. " " .. texto
-            textoStatus.TextColor3 = se(tipo == "erro" or tipo == "aviso", Tema.status[tipo], Tema.texto)
-            barraStatus.BackgroundColor3 = Tema.status[tipo] or Tema.rosa
+            vezStatus += 1
+            local minha = vezStatus
+            local cor = Tema.status[tipo] or Tema.lilas
+            textoStatus.Text = tostring(texto or "")
+            textoStatus.TextColor3 = se(tipo == "erro" or tipo == "aviso", cor, Tema.texto)
+            pontoBarra.BackgroundColor3 = cor
+            C.tween(pontoBarra, { BackgroundTransparency = 0 }, 0.1)
+            if tipo == "espera" then
+                task.spawn(function()
+                    local aceso = true
+                    while vezStatus == minha and gui.Parent do
+                        aceso = not aceso
+                        C.tween(pontoBarra, { BackgroundTransparency = se(aceso, 0, 0.75) }, 0.35)
+                        task.wait(0.5)
+                    end
+                end)
+            end
         end
         maid:Add(Utils.StatusMudou:Connect(function(texto, tipo)
             mostrarStatus(texto, tipo)
@@ -1078,22 +1093,22 @@ return function(App)
         end))
 
         local ESTADOS = {
-            ativo = { "● ON", Tema.verde },
-            pausado = { "PAUSA", Tema.amarelo },
-            inativo = { "OFF", Tema.apagado },
+            ativo = { "Ligado", Tema.verde, Tema.verdeClaro },
+            pausado = { "Pausado", Tema.amarelo, Tema.amareloClaro },
+            inativo = { "Desligado", Tema.suave, CINZA_CLARO },
         }
         local function atualizarEstado()
             local estado = Trade.estado()
-            local info = ESTADOS[estado]
+            local info = ESTADOS[estado] or ESTADOS.inativo
             textoChip.Text = info[1]
             textoChip.TextColor3 = info[2]
-            bordaChip.Color = info[2]
-            pontoEstado.BackgroundColor3 = info[2]
+            pontoChip.BackgroundColor3 = info[2]
+            C.tween(chip, { BackgroundColor3 = info[3] })
             if not buscando then
-                botaoAtivar.Text = se(estado == "inativo", "ATIVAR", "DESATIVAR")
+                botaoAtivar.Text = se(estado == "inativo", "Ativar", "Desativar")
                 C.pintar(botaoAtivar, se(estado == "inativo", Tema.rosa, Tema.vermelho))
             end
-            botaoPausa.Text = se(estado == "pausado", "CONTINUAR", "PAUSAR")
+            botaoPausa.Text = se(estado == "pausado", "Continuar", "Pausar")
             caixaNick.TextEditable = estado == "inativo"
             caixaNick.TextColor3 = se(estado == "inativo", Tema.texto, Tema.suave)
             renderCasas()
@@ -1101,18 +1116,18 @@ return function(App)
         maid:Add(Utils.EstadoMudou:Connect(atualizarEstado))
 
         local bolha = C.criar("TextButton", {
-            Parent = gui, Name = "Bolha", Text = "S", AutoButtonColor = false, Visible = false,
-            BackgroundColor3 = Tema.painel2, AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0, 40, 0.5, 0), Size = UDim2.new(0, 42, 0, 42),
-            Font = Tema.fonteForte, TextSize = 18, TextColor3 = Tema.texto,
-        }, {
-            C.criar("UICorner", { CornerRadius = UDim.new(1, 0) }),
-            C.bordaNeon(0, 2),
+            Parent = gui, Name = "Bolha", Text = "", AutoButtonColor = false, Visible = false,
+            BackgroundColor3 = Tema.painel, AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0, 40, 0.5, 0), Size = UDim2.new(0, 48, 0, 48),
+        }, { C.redondo(), C.borda(Tema.lilas, 2, 0) })
+        C.gatinho({
+            Parent = bolha, Tamanho = 26, Cor = Tema.lilas, CorOlho = Tema.branco,
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 1), ZIndex = 2,
         })
         local anel = C.criar("Frame", {
             Parent = bolha, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
             Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 0,
-        }, { C.criar("UICorner", { CornerRadius = UDim.new(1, 0) }), C.bordaNeon(1, 2) })
+        }, { C.redondo(), C.borda(Tema.rosa, 2, 1) })
         local contornoAnel = anel:FindFirstChildOfClass("UIStroke")
         local respirando = false
         local function respirar(ligar)
@@ -1132,14 +1147,11 @@ return function(App)
         end
         maid:Add(Utils.StatusMudou:Connect(function(_, tipo) respirar(tipo == "espera") end))
         local pontinho = C.criar("Frame", {
-            Parent = bolha, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.85, 0, 0.15, 0),
-            Size = UDim2.new(0, 10, 0, 10), BackgroundColor3 = Tema.apagado,
-        }, {
-            C.criar("UICorner", { CornerRadius = UDim.new(1, 0) }),
-            C.criar("UIStroke", { Color = Tema.fundo, Thickness = 2 }),
-        })
+            Parent = bolha, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.86, 0, 0.14, 0),
+            Size = UDim2.new(0, 12, 0, 12), BackgroundColor3 = Tema.suave, ZIndex = 5,
+        }, { C.redondo(), C.criar("UIStroke", { Color = Tema.branco, Thickness = 2 }) })
         local function pintarPontinho()
-            pontinho.BackgroundColor3 = ESTADOS[Trade.estado()][2]
+            pontinho.BackgroundColor3 = (ESTADOS[Trade.estado()] or ESTADOS.inativo)[2]
         end
         pintarPontinho()
         maid:Add(Utils.EstadoMudou:Connect(pintarPontinho))
@@ -1173,16 +1185,16 @@ return function(App)
 
         local hud = C.criar("Frame", {
             Parent = gui, Name = "Hud", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 46),
-            Size = UDim2.new(0, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Tema.fundo,
-            BackgroundTransparency = 0.08, Visible = false,
-        }, { C.canto(12), C.padding(0, 12, 0, 22), C.bordaNeon(0.3) })
+            Size = UDim2.new(0, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Tema.painel,
+            Visible = false,
+        }, { C.redondo(), C.padding(0, 14, 0, 26), C.borda(Tema.bordaForte) })
         local pontoHud = C.criar("Frame", {
-            Parent = hud, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -13, 0.5, 0),
-            Size = UDim2.new(0, 6, 0, 6), BackgroundColor3 = Tema.rosa,
-        }, { C.canto(3) })
+            Parent = hud, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -15, 0.5, 0),
+            Size = UDim2.new(0, 7, 0, 7), BackgroundColor3 = Tema.rosa,
+        }, { C.redondo() })
         local textoHud = C.texto({
             Parent = hud, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-            Font = Tema.fonteMono, TextSize = 10,
+            Font = Tema.fonteMedia, TextSize = 10,
         })
         local contadorHud = 0
         local function mostrarHud(texto, tipo)
@@ -1193,7 +1205,7 @@ return function(App)
             if #texto > 70 then texto = string.sub(texto, 1, 67) .. "..." end
             contadorHud += 1
             local meu = contadorHud
-            local cor = Tema.status[tipo] or Tema.rosa
+            local cor = Tema.status[tipo] or Tema.lilas
             textoHud.Text = texto
             textoHud.TextColor3 = se(tipo == "espera" or tipo == "info", Tema.texto, cor)
             pontoHud.BackgroundColor3 = cor

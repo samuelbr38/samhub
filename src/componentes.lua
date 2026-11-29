@@ -5,6 +5,7 @@ return function(App)
     local function soToque() return UIS.TouchEnabled and not UIS.MouseEnabled end
 
     local C = {}
+    local BRANCO = Color3.new(1, 1, 1)
 
     function C.criar(classe, props, filhos)
         local obj = Instance.new(classe)
@@ -26,6 +27,10 @@ return function(App)
 
     function C.canto(raio)
         return C.criar("UICorner", { CornerRadius = UDim.new(0, raio or Tema.raio) })
+    end
+
+    function C.redondo()
+        return C.criar("UICorner", { CornerRadius = UDim.new(1, 0) })
     end
 
     function C.borda(cor, espessura, transparencia)
@@ -72,46 +77,72 @@ return function(App)
         })
     end
 
-    function C.gradiente(rotacao)
-        return C.criar("UIGradient", {
-            Color = ColorSequence.new(Tema.rosa, Tema.lilas), Rotation = rotacao or 45,
-        })
-    end
-
     function C.degrade(cor1, cor2, rotacao)
         return C.criar("UIGradient", { Color = ColorSequence.new(cor1, cor2), Rotation = rotacao or 90 })
     end
 
-    function C.bordaNeon(transparencia, espessura)
-        local borda = C.criar("UIStroke", {
-            Color = Color3.new(1, 1, 1), Thickness = espessura or 1, Transparency = transparencia or 0.35,
-            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    function C.gradiente(rotacao)
+        return C.degrade(Tema.rosa, Tema.lilas, rotacao or 45)
+    end
+
+    function C.gatinho(p)
+        local s = p.Tamanho or 24
+        local cor = p.Cor or Tema.lilas
+        local z = p.ZIndex or 1
+        local caixa = C.criar("Frame", {
+            Parent = p.Parent, BackgroundTransparency = 1, Size = UDim2.new(0, s, 0, s),
+            Position = p.Position or UDim2.new(), AnchorPoint = p.AnchorPoint or Vector2.zero, ZIndex = z,
         })
-        C.gradiente(45).Parent = borda
-        return borda
+        local function px(f) return math.max(1, math.floor(s * f + 0.5)) end
+        for _, x in ipairs({ 0.29, 0.71 }) do
+            C.criar("Frame", {
+                Parent = caixa, BackgroundColor3 = cor, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.new(x, 0, 0.32, 0), Size = UDim2.new(0, px(0.32), 0, px(0.32)), Rotation = 45, ZIndex = z,
+            }, { C.canto(px(0.06)) })
+        end
+        local cabeca = C.criar("Frame", {
+            Parent = caixa, BackgroundColor3 = cor, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1),
+            Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 0, 0.8, 0), ZIndex = z + 1,
+        }, { C.canto(px(0.32)) })
+        local corOlho = p.CorOlho or Tema.texto
+        for _, x in ipairs({ 0.3, 0.7 }) do
+            C.criar("Frame", {
+                Parent = cabeca, BackgroundColor3 = corOlho, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.new(x, 0, 0.45, 0), Size = UDim2.new(0, px(0.12), 0, px(0.16)), ZIndex = z + 2,
+            }, { C.redondo() })
+        end
+        for _, x in ipairs({ 0.16, 0.84 }) do
+            C.criar("Frame", {
+                Parent = cabeca, BackgroundColor3 = Tema.rosa, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, 0.66, 0),
+                Size = UDim2.new(0, px(0.14), 0, px(0.09)), ZIndex = z + 2,
+            }, { C.redondo() })
+        end
+        C.criar("Frame", {
+            Parent = cabeca, BackgroundColor3 = Tema.rosa, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0.5, 0, 0.64, 0), Size = UDim2.new(0, px(0.12), 0, px(0.08)), ZIndex = z + 2,
+        }, { C.redondo() })
+        return caixa
     end
 
     function C.card(p)
-        local filhos = {
-            C.canto(Tema.raio), C.borda(Tema.borda, 1, 0.25), C.padding(10, 10, 10, 10),
-            C.degrade(Tema.painel, Tema.fundoBaixo, 90),
-        }
+        local filhos = { C.canto(Tema.raio), C.borda(Tema.borda, 1, 0), C.padding(10, 12, 10, 12) }
         if p.Lista ~= false then table.insert(filhos, C.lista(p.Espaco or 6)) end
         return C.criar("Frame", {
-            Parent = p.Parent, BackgroundColor3 = Color3.new(1, 1, 1), Size = p.Size or UDim2.new(1, 0, 1, 0),
+            Parent = p.Parent, BackgroundColor3 = Tema.painel, Size = p.Size or UDim2.new(1, 0, 1, 0),
             Position = p.Position or UDim2.new(), LayoutOrder = p.LayoutOrder or 0,
         }, filhos)
     end
 
     function C.cabecalho(pai, ordem, _, texto)
-        local linha = C.linha(pai, ordem, 14)
+        local linha = C.linha(pai, ordem, 16)
         C.criar("Frame", {
-            Parent = linha, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(0, 3, 0, 11),
-        }, { C.canto(2), C.gradiente(90) })
+            Parent = linha, BackgroundColor3 = Tema.rosa, BorderSizePixel = 0,
+            AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(0, 6, 0, 6),
+        }, { C.redondo() })
         C.texto({
-            Parent = linha, Text = string.upper(texto), Position = UDim2.new(0, 8, 0, 0),
-            Size = UDim2.new(1, -8, 1, 0), Font = Tema.fonteMono, TextSize = 10, TextColor3 = Tema.rosaClaro,
+            Parent = linha, Text = texto, Position = UDim2.new(0, 12, 0, 0),
+            Size = UDim2.new(1, -12, 1, 0), Font = Tema.fonteForte, TextSize = 12, TextColor3 = Tema.texto,
         })
         return linha
     end
@@ -119,16 +150,16 @@ return function(App)
     function C.info(pai, ordem, rotulo)
         local linha = C.linha(pai, ordem, 16)
         local bolinha = C.criar("Frame", {
-            Parent = linha, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
-            Size = UDim2.new(0, 6, 0, 6), BackgroundColor3 = Tema.apagado,
-        }, { C.canto(3) })
+            Parent = linha, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0),
+            Size = UDim2.new(0, 7, 0, 7), BackgroundColor3 = Tema.apagado,
+        }, { C.redondo() })
         C.texto({
-            Parent = linha, Text = rotulo, Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(0.45, -12, 1, 0),
+            Parent = linha, Text = rotulo, Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0.48, -14, 1, 0),
             TextSize = 10, TextColor3 = Tema.suave, TextTruncate = Enum.TextTruncate.AtEnd,
         })
         local valor = C.texto({
-            Parent = linha, Text = "-", Position = UDim2.new(0.45, 0, 0, 0), Size = UDim2.new(0.55, 0, 1, 0),
-            TextSize = 10, Font = Tema.fonteMono, TextXAlignment = Enum.TextXAlignment.Right,
+            Parent = linha, Text = "-", Position = UDim2.new(0.48, 0, 0, 0), Size = UDim2.new(0.52, 0, 1, 0),
+            TextSize = 10, Font = Tema.fonteMedia, TextXAlignment = Enum.TextXAlignment.Right,
             TextTruncate = Enum.TextTruncate.AtEnd,
         })
         return function(texto, ok)
@@ -137,68 +168,48 @@ return function(App)
         end
     end
 
-    local function clarear(cor) return cor:Lerp(Color3.new(1, 1, 1), 0.1) end
-    local function escurecer(cor) return cor:Lerp(Color3.new(0, 0, 0), 0.2) end
+    local function clarear(cor) return cor:Lerp(BRANCO, 0.12) end
+    local function escurecer(cor) return cor:Lerp(Color3.new(0, 0, 0), 0.1) end
 
-    local CORES_VARIANTE = {
-        primario = Tema.rosa,
-        secundario = Tema.painel2,
-        sucesso = Tema.verde,
-        perigo = Tema.vermelho,
+    local VARIANTES = {
+        primario   = { fundo = Tema.rosa, texto = BRANCO },
+        lilas      = { fundo = Tema.lilas, texto = BRANCO },
+        secundario = { fundo = Tema.lilasClaro, texto = Tema.lilasEscuro },
+        sucesso    = { fundo = Tema.verde, texto = BRANCO },
+        perigo     = { fundo = Tema.vermelho, texto = BRANCO },
     }
-
-    local BRANCO = Color3.new(1, 1, 1)
+    local function corDoTexto(fundo)
+        if fundo == Tema.lilasClaro or fundo == Tema.painel2 or fundo == Tema.rosaClaro then return Tema.lilasEscuro end
+        return BRANCO
+    end
 
     function C.botao(p)
-        local variante = p.Variante or "secundario"
-        local cor = CORES_VARIANTE[variante]
-        local primario = variante == "primario"
+        local v = VARIANTES[p.Variante or "secundario"] or VARIANTES.secundario
         local botao = C.criar("TextButton", {
             Parent = p.Parent, Text = p.Texto, Size = p.Size, Position = p.Position or UDim2.new(),
-            LayoutOrder = p.LayoutOrder or 0, BackgroundColor3 = cor, AutoButtonColor = false,
-            Font = Tema.fonteForte, TextSize = p.TextSize or 11, TextColor3 = Tema.texto,
-        }, { C.canto(6) })
-        if variante == "secundario" then C.borda(Tema.borda, 1, 0.1).Parent = botao end
-
-        local fundo = botao
-        if primario then
-            botao.BackgroundTransparency = 1
-            botao.TextTransparency = 1
-            fundo = C.criar("Frame", {
-                Name = "Fundo", Parent = botao, Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = BRANCO,
-                BorderSizePixel = 0,
-            }, { C.canto(6) })
-            local g = C.gradiente(20)
-            g.Name = "Degrade"
-            g.Parent = fundo
-            local rotulo = C.criar("TextLabel", {
-                Name = "Rotulo", Parent = botao, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0),
-                Text = botao.Text, Font = botao.Font, TextSize = botao.TextSize, TextColor3 = botao.TextColor3,
-                TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd,
-            })
-            for _, prop in ipairs({ "Text", "Font", "TextSize", "TextColor3" }) do
-                botao:GetPropertyChangedSignal(prop):Connect(function() rotulo[prop] = botao[prop] end)
-            end
-        end
-        fundo:SetAttribute("CorBase", primario and BRANCO or cor)
+            LayoutOrder = p.LayoutOrder or 0, BackgroundColor3 = v.fundo, AutoButtonColor = false,
+            Font = Tema.fonteForte, TextSize = p.TextSize or 11, TextColor3 = v.texto,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        }, { C.canto(10) })
+        botao:SetAttribute("CorBase", v.fundo)
         local escala = C.criar("UIScale", { Parent = botao })
 
-        local function base() return fundo:GetAttribute("CorBase") end
+        local function base() return botao:GetAttribute("CorBase") end
         local vez = 0
         local function normal()
             vez += 1
-            C.tween(fundo, { BackgroundColor3 = base() }, 0.08)
+            C.tween(botao, { BackgroundColor3 = base() }, 0.08)
             C.tween(escala, { Scale = 1 }, 0.1)
         end
         botao.MouseEnter:Connect(function()
             if soToque() then return end
-            C.tween(fundo, { BackgroundColor3 = clarear(base()) })
+            C.tween(botao, { BackgroundColor3 = clarear(base()) })
         end)
         botao.MouseLeave:Connect(normal)
         botao.MouseButton1Down:Connect(function()
             vez += 1
             local minha = vez
-            C.tween(fundo, { BackgroundColor3 = escurecer(base()) }, 0.06)
+            C.tween(botao, { BackgroundColor3 = escurecer(base()) }, 0.06)
             C.tween(escala, { Scale = 0.96 }, 0.06)
             task.delay(0.25, function()
                 if vez == minha then normal() end
@@ -213,38 +224,40 @@ return function(App)
     end
 
     function C.pintar(botao, cor)
-        local fundo = botao:FindFirstChild("Fundo") or botao
-        local g = fundo:FindFirstChild("Degrade")
-        if g then
-            g.Enabled = cor == Tema.rosa
-            if cor == Tema.rosa then cor = BRANCO end
-        end
-        fundo:SetAttribute("CorBase", cor)
-        C.tween(fundo, { BackgroundColor3 = cor })
+        botao:SetAttribute("CorBase", cor)
+        botao.TextColor3 = corDoTexto(cor)
+        C.tween(botao, { BackgroundColor3 = cor })
     end
 
     function C.sombra(pai, tamanho, posicao, ancora, raio)
         return C.criar("Frame", {
-            Parent = pai, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.75,
+            Parent = pai, BackgroundColor3 = Tema.lilasEscuro, BackgroundTransparency = 0.88,
             AnchorPoint = ancora or Vector2.new(0.5, 0.5), Position = posicao,
-            Size = tamanho + UDim2.new(0, 8, 0, 8), ZIndex = 0,
-        }, { C.canto((raio or 8) + 4) })
+            Size = tamanho + UDim2.new(0, 10, 0, 10), ZIndex = 0,
+        }, { C.canto((raio or Tema.raio) + 5) })
     end
 
     function C.icone(p)
         local botao = C.criar("TextButton", {
             Parent = p.Parent, Text = p.Texto, AnchorPoint = p.AnchorPoint or Vector2.zero,
-            Position = p.Position, Size = UDim2.new(0, 24, 0, 24), BackgroundColor3 = Tema.hover,
-            BackgroundTransparency = 1, AutoButtonColor = false, Font = Tema.fonteForte,
-            TextSize = 12, TextColor3 = Tema.suave,
-        }, { C.canto(5) })
-        local corHover = p.CorHover or Tema.texto
-        local function normal() C.tween(botao, { BackgroundTransparency = 1, TextColor3 = Tema.suave }) end
+            Position = p.Position, Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = Tema.painel,
+            AutoButtonColor = false, Font = Tema.fonteForte, TextSize = p.TextSize or 13, TextColor3 = Tema.suave,
+        }, { C.redondo(), C.borda(Tema.bordaForte, 1, 0) })
+        local corHover = p.CorHover or Tema.lilas
+        local escala = C.criar("UIScale", { Parent = botao })
+        local function normal()
+            C.tween(botao, { BackgroundColor3 = Tema.painel, TextColor3 = Tema.suave })
+            C.tween(escala, { Scale = 1 }, 0.1)
+        end
         botao.MouseEnter:Connect(function()
             if soToque() then return end
-            C.tween(botao, { BackgroundTransparency = 0, TextColor3 = corHover })
+            C.tween(botao, { BackgroundColor3 = Tema.hover, TextColor3 = corHover })
         end)
         botao.MouseLeave:Connect(normal)
+        botao.MouseButton1Down:Connect(function()
+            C.tween(escala, { Scale = 0.9 }, 0.06)
+            task.delay(0.25, normal)
+        end)
         botao.MouseButton1Click:Connect(normal)
         if p.OnClick then botao.MouseButton1Click:Connect(p.OnClick) end
         return botao
@@ -254,20 +267,26 @@ return function(App)
         local caixa = C.criar("TextBox", {
             Parent = p.Parent, Size = p.Size, Position = p.Position or UDim2.new(),
             LayoutOrder = p.LayoutOrder or 0, BackgroundColor3 = Tema.painel2, Text = "",
-            PlaceholderText = p.Placeholder or "", Font = Tema.fonteMono, TextSize = 11,
+            PlaceholderText = p.Placeholder or "", Font = Tema.fonteMedia, TextSize = 11,
             TextColor3 = Tema.texto, PlaceholderColor3 = Tema.apagado,
             TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
-        }, { C.canto(5), C.padding(0, 8, 0, p.Prefixo and 22 or 8) })
-        local borda = C.borda()
+        }, { C.canto(10), C.padding(0, 10, 0, p.Prefixo and 24 or 10) })
+        local borda = C.borda(Tema.bordaForte)
         borda.Parent = caixa
         if p.Prefixo then
             C.texto({
-                Parent = caixa, Text = p.Prefixo, Size = UDim2.new(0, 16, 1, 0), Position = UDim2.new(0, -16, 0, 0),
-                Font = Tema.fonteMono, TextColor3 = Tema.rosa, TextXAlignment = Enum.TextXAlignment.Center,
+                Parent = caixa, Text = p.Prefixo, Size = UDim2.new(0, 16, 1, 0), Position = UDim2.new(0, -17, 0, 0),
+                Font = Tema.fonteForte, TextColor3 = Tema.lilas, TextXAlignment = Enum.TextXAlignment.Center,
             })
         end
-        caixa.Focused:Connect(function() C.tween(borda, { Color = Tema.rosa, Thickness = 1.5 }) end)
-        caixa.FocusLost:Connect(function() C.tween(borda, { Color = Tema.borda, Thickness = 1 }) end)
+        caixa.Focused:Connect(function()
+            C.tween(borda, { Color = Tema.lilas, Thickness = 1.5 })
+            C.tween(caixa, { BackgroundColor3 = Tema.painel })
+        end)
+        caixa.FocusLost:Connect(function()
+            C.tween(borda, { Color = Tema.bordaForte, Thickness = 1 })
+            C.tween(caixa, { BackgroundColor3 = Tema.painel2 })
+        end)
         return caixa
     end
 
@@ -277,7 +296,7 @@ return function(App)
         caixa.PlaceholderText = ""
         caixa.TextTransparency = 1
         local mascara = C.texto({
-            Parent = caixa, Size = UDim2.new(1, 0, 1, 0), Font = Tema.fonteMono, TextSize = 11,
+            Parent = caixa, Size = UDim2.new(1, 0, 1, 0), Font = Tema.fonteMedia, TextSize = 11,
             TextColor3 = Tema.apagado, Text = dica, ZIndex = caixa.ZIndex + 1,
         })
         local function desenhar()
@@ -293,31 +312,33 @@ return function(App)
         return caixa
     end
 
+    local TRILHO_DESLIGADO = Color3.fromRGB(228, 220, 240)
+
     function C.toggle(p)
-        local linha = C.linha(p.Parent, p.LayoutOrder, p.Descricao and 28 or 18)
-        C.texto({ Parent = linha, Text = p.Texto, Size = UDim2.new(1, -40, 0, 14), Font = Tema.fonteMedia })
+        local linha = C.linha(p.Parent, p.LayoutOrder, p.Descricao and 30 or 20)
+        C.texto({
+            Parent = linha, Text = p.Texto, Size = UDim2.new(1, -46, 0, 15), Font = Tema.fonteMedia,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+        })
         if p.Descricao then
             C.texto({
-                Parent = linha, Text = p.Descricao, Position = UDim2.new(0, 0, 0, 14), Size = UDim2.new(1, -40, 0, 12),
-                TextSize = 9, Font = Tema.fonteMono, TextColor3 = Tema.apagado, TextTruncate = Enum.TextTruncate.AtEnd,
+                Parent = linha, Text = p.Descricao, Position = UDim2.new(0, 0, 0, 15), Size = UDim2.new(1, -46, 0, 12),
+                TextSize = 9, TextColor3 = Tema.suave, TextTruncate = Enum.TextTruncate.AtEnd,
             })
         end
         local trilho = C.criar("TextButton", {
             Parent = linha, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
-            Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 32, 0, 18), BackgroundColor3 = Tema.painel2,
-        }, { C.canto(9), C.borda(Tema.borda, 1, 0.1) })
-        local degrade = C.gradiente(0)
-        degrade.Parent = trilho
+            Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 36, 0, 20), BackgroundColor3 = TRILHO_DESLIGADO,
+        }, { C.redondo() })
         local bolinha = C.criar("Frame", {
-            Parent = trilho, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 12, 0, 12),
-            BackgroundColor3 = Tema.texto,
-        }, { C.canto(6) })
+            Parent = trilho, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 16, 0, 16),
+            BackgroundColor3 = BRANCO,
+        }, { C.redondo(), C.borda(Color3.fromRGB(215, 204, 232), 1, 0.3) })
 
         local valor = p.Valor == true
         local function desenhar(animar)
-            degrade.Enabled = valor
-            local corTrilho = valor and Color3.new(1, 1, 1) or Tema.painel2
-            local posicao = valor and UDim2.new(1, -15, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            local corTrilho = valor and Tema.lilas or TRILHO_DESLIGADO
+            local posicao = valor and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
             if animar then
                 C.tween(trilho, { BackgroundColor3 = corTrilho })
                 C.tween(bolinha, { Position = posicao })
@@ -336,15 +357,15 @@ return function(App)
     end
 
     function C.stepper(p)
-        local linha = C.linha(p.Parent, p.LayoutOrder, 22)
-        C.texto({ Parent = linha, Text = p.Texto, Size = UDim2.new(1, -90, 1, 0), Font = Tema.fonteMedia })
+        local linha = C.linha(p.Parent, p.LayoutOrder, 24)
+        C.texto({ Parent = linha, Text = p.Texto, Size = UDim2.new(1, -96, 1, 0), Font = Tema.fonteMedia })
         local caixa = C.criar("Frame", {
             Parent = linha, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
-            Size = UDim2.new(0, 84, 0, 20), BackgroundColor3 = Tema.painel2,
-        }, { C.canto(5), C.borda() })
+            Size = UDim2.new(0, 90, 0, 22), BackgroundColor3 = Tema.painel2,
+        }, { C.redondo(), C.borda(Tema.bordaForte) })
         local rotulo = C.texto({
             Parent = caixa, Size = UDim2.new(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
-            Font = Tema.fonteMono, TextSize = 10,
+            Font = Tema.fonteMedia, TextSize = 10,
         })
         local valor = p.Valor
         local function mostrar() rotulo.Text = string.format("%.1f%s", valor, p.Sufixo or "") end
@@ -355,10 +376,10 @@ return function(App)
             if p.OnChange then p.OnChange(valor) end
         end
         mostrar()
-        for _, info in ipairs({ { "-", -p.Passo, UDim2.new(0, 0, 0, 0) }, { "+", p.Passo, UDim2.new(1, -20, 0, 0) } }) do
+        for _, info in ipairs({ { "–", -p.Passo, UDim2.new(0, 0, 0, 0) }, { "+", p.Passo, UDim2.new(1, -24, 0, 0) } }) do
             local b = C.criar("TextButton", {
-                Parent = caixa, Text = info[1], Position = info[3], Size = UDim2.new(0, 20, 1, 0),
-                BackgroundTransparency = 1, Font = Tema.fonteMono, TextSize = 12, TextColor3 = Tema.rosa,
+                Parent = caixa, Text = info[1], Position = info[3], Size = UDim2.new(0, 24, 1, 0),
+                BackgroundTransparency = 1, Font = Tema.fonteForte, TextSize = 13, TextColor3 = Tema.lilas,
             })
             b.MouseButton1Click:Connect(function() mudar(info[2]) end)
         end
@@ -368,15 +389,15 @@ return function(App)
     local contadorToast = 0
 
     function C.toast(gui, texto, tipo)
-        local cor = Tema.status[tipo] or Tema.rosa
+        local cor = Tema.status[tipo] or Tema.lilas
         local area = gui:FindFirstChild("Toasts")
         if not area then
             area = C.criar("Frame", {
                 Name = "Toasts", Parent = gui, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), ZIndex = 60,
-                Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.new(0, 260, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.new(0, 270, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
             }, {
                 C.criar("UIListLayout", {
-                    SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4),
+                    SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5),
                     HorizontalAlignment = Enum.HorizontalAlignment.Center,
                 }),
             })
@@ -390,16 +411,16 @@ return function(App)
         while #cards >= 4 do table.remove(cards, 1):Destroy() end
 
         local card = C.criar("Frame", {
-            Parent = area, LayoutOrder = contadorToast, BackgroundColor3 = Tema.painel, BackgroundTransparency = 0.04,
+            Parent = area, LayoutOrder = contadorToast, BackgroundColor3 = Tema.painel,
             Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-        }, { C.canto(8), C.borda(cor, 1, 0.45), C.padding(8, 10, 8, 14) })
-        local faixa = C.criar("Frame", {
-            Parent = card, BackgroundColor3 = cor, BorderSizePixel = 0, Position = UDim2.new(0, -14, 0, -8),
-            Size = UDim2.new(0, 3, 1, 16),
-        }, { C.canto(2) })
+        }, { C.canto(12), C.borda(cor, 1, 0.6), C.padding(9, 12, 9, 28) })
+        local ponto = C.criar("Frame", {
+            Parent = card, BackgroundColor3 = cor, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0, -14, 0.5, 0), Size = UDim2.new(0, 8, 0, 8),
+        }, { C.redondo() })
         local rotulo = C.texto({
-            Parent = card, Text = (Tema.icones[tipo] or "") .. " " .. texto, TextWrapped = true, TextTransparency = 1,
-            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = Tema.fonteMono, TextSize = 10,
+            Parent = card, Text = texto, TextWrapped = true, TextTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = Tema.fonteMedia, TextSize = 10,
         })
         local escala = C.criar("UIScale", { Parent = card, Scale = 0.9 })
         C.tween(escala, { Scale = 1 }, 0.18)
@@ -408,7 +429,9 @@ return function(App)
             if not card.Parent then return end
             C.tween(card, { BackgroundTransparency = 1 }, 0.3)
             C.tween(rotulo, { TextTransparency = 1 }, 0.3)
-            C.tween(faixa, { BackgroundTransparency = 1 }, 0.3)
+            C.tween(ponto, { BackgroundTransparency = 1 }, 0.3)
+            local contorno = card:FindFirstChildOfClass("UIStroke")
+            if contorno then C.tween(contorno, { Transparency = 1 }, 0.3) end
             C.tween(escala, { Scale = 0.92 }, 0.3)
             task.wait(0.3)
             if card.Parent then card:Destroy() end
