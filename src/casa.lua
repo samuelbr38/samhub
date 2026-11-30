@@ -200,6 +200,7 @@ return function(App)
     end
 
     local consertados = setmetatable({}, { __mode = "k" })
+    local jaFuncionou = setmetatable({}, { __mode = "k" })
     local function ehBotaoDoJogo(b)
         if type(b) ~= "table" then return nil end
         local ok, caixa = pcall(rawget, b, "click_box")
@@ -209,7 +210,13 @@ return function(App)
     end
     local function consertarUm(b, nome)
         local caixa = ehBotaoDoJogo(b)
-        if not caixa or consertados[caixa] or not semClique(caixa) then return 0 end
+        if not caixa or consertados[caixa] then return 0 end
+        if not semClique(caixa) then
+            local c = Utils.qtdConexoes(caixa.MouseButton1Click)
+            if c and c > 0 then jaFuncionou[caixa] = true end
+            return 0
+        end
+        if not jaFuncionou[caixa] then return 0 end
         consertados[caixa] = true
         caixa.MouseButton1Click:Connect(function()
             local ativo = true
@@ -249,7 +256,8 @@ return function(App)
         local n = 0
         for nome, app in pairs(um.apps) do
             local ok, visivel = pcall(um.is_visible, nome)
-            if ok and visivel then n = n + consertarBotoes(app) end
+            local dela = string.find(nome, "House", 1, true) or string.find(nome, "Trade", 1, true)
+            if dela and ok and visivel then n = n + consertarBotoes(app) end
         end
         return n
     end

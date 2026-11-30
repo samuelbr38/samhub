@@ -1,6 +1,6 @@
 local Config = {}
 
-Config.VERSAO = "8.8"
+Config.VERSAO = "8.9"
 Config.PLACE_ADOPT_ME = 920587237
 
 Config.SAMHUB = {
