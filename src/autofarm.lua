@@ -293,8 +293,8 @@ local function loadLocalRayfield() return (getgenv and getgenv().__SAMHUB_RAYFIE
     local view={mode="Simple", rows={}, sections={}, defaults={}, search=""}
     local basicFlags={BabyFarm=true,PetFarm=true,HatchEggs=true,PetsOut=true,Pet1=true,Pet2=true,KindSearch=true,Theme=true,UILanguage=true,RayfieldSize=true,RayfieldTaskGoal=true,RayfieldGoalAlerts=true,MiniDashboard=true,SaveSettings=true,ShopSearch=true,ShopItem=true,ShopAmount=true,KeepBucks=true,SessionBudget=true,RayPetRarity=true,RayPetAge=true,RayPetVersion=true}
     local advancedSections={["Auto buy"]=true,["Pet recycling"]=true,["Travel settings"]=true,["Trade requests"]=true,["Live notification options"]=true,Other=true}
-    local renamed={ ["Auto Farm Baby"]="Baby Farm",["Auto Farm Pet"]="Pet Farm",["Never do these needs"]="Skip Tasks",["Pause between actions"]="Task Delay",["Pets at once"]="Equipped Pet Slots",["Farm only these kinds (your pets — none = all)"]="Preferred Pet Species",["Pause new automatic farm work"]="Pause Farm",["Would release"]="Recycling Preview",["How many to hatch (0 = no limit)"]="Hatch Limit (0 = unlimited)",["Never spend below ($)"]="Minimum Bucks Balance",["Keep Amount of this item in stock"]="Maintain Item Stock",["Black Screen / Performance Mode"]="Performance Mode",["Live task and reward notifications"]="Live Reward Alerts",["Enable periodic Discord summaries"]="Discord Summaries",["UI colour"]="Color Theme" }
-    local hints={PrefBuy="Quando um pet pedir um item que voce nao tem (brinquedo, comida, coleira, carrinho...), compra na loja. So compra o que a loja vende por bucks e que esteja dentro do limite abaixo.",PrefMax="Preco maximo (em bucks) que ele aceita pagar por UM item pedido por um pet. Item mais caro que isso e ignorado.",AutoBuyFood="Quando acabar a comida/bebida (maca, agua, sanduiche...) para o bebe ou para o pet, compra mais da mais barata. Desligado = ele so usa o que voce ja tem.",PetFood="Como o pet mata fome e sede: gastando itens de comida, usando as tigelas gratis da casa, ou so as tigelas.",TaskFloor="Faz as tarefas em um chao especial sobre o mapa, para nao depender de andar pela cidade.",HatchList="Quais ovos ele pode chocar. Vazio = qualquer ovo que voce tiver.",HatchCount="Quantos ovos chocar no total. 0 = sem limite.",HatchEggs="Choca automaticamente os ovos que estiverem disponiveis.",KeepBucks="Saldo de bucks que ele nunca gasta em compras automaticas.",BabyFarm="Care for baby needs.",PetFarm="Care for equipped pet needs.",HatchEggs="Hatch eligible eggs.",PetsOut="Limited to slots supported by the game.",Pet1="Choose a pet or Auto.",Pet2="Requires a supported second pet slot.",Skip="Select needs to leave unfinished.",Delay="Time between worker actions.",SessionBudget="Limit attempted Bucks shop purchases.",Theme="Change the interface colors.",RayfieldSize="Choose a comfortable window size."}
+    local renamed={ ["Auto Farm Baby"]="Baby Farm",["Auto Farm Pet"]="Pet Farm",["Never do these needs"]="Skip Tasks",["Pause between actions"]="Task Delay",["Pets at once"]="Equipped Pet Slots",["Farm only these kinds (your pets — none = all)"]="Preferred Pet Species",["Pause new automatic farm work"]="Pause Farm",["Would release"]="Recycling Preview",["How many to hatch (0 = no limit)"]="Hatch Limit (0 = unlimited)",["Never spend below ($)"]="Minimum Bucks Balance",["Keep Amount of this item in stock"]="Maintain Item Stock",["Black Screen / Performance Mode"]="Performance Mode",["Live task and reward notifications"]="Live Reward Alerts",["Enable periodic Discord summaries"]="Discord Summaries",["UI colour"]="Color Theme",["Pets at once"]="How many pets to farm",["Pet 1"]="Pet to farm",["Pet 2"]="Second pet (only if 2 at once)",["Search pets"]="Search my pets",["Keep the same pet until it's Full Grown"]="Keep the same pet until Full Grown" }
+    local hints={PetsOut="Escolha 1 pet para ele farmar so esse. Com 2, ele usa dois pets ao mesmo tempo.",Pet1="Escolha aqui o pet que ele vai farmar. Auto = ele escolhe sozinho (e fica trocando). Se o pet nao aparecer, toque em Refresh pet + egg lists.",Pet2="So vale se estiver em 2 pets ao mesmo tempo.",KindSearch="Digite parte do nome (ex.: dragon) para achar o pet na lista.",StickyPet="Ligado: continua com o mesmo pet ate ele crescer por completo, sem trocar antes.",PrefBuy="Quando um pet pedir um item que voce nao tem (brinquedo, comida, coleira, carrinho...), compra na loja. So compra o que a loja vende por bucks e que esteja dentro do limite abaixo.",PrefMax="Preco maximo (em bucks) que ele aceita pagar por UM item pedido por um pet. Item mais caro que isso e ignorado.",AutoBuyFood="Quando acabar a comida/bebida (maca, agua, sanduiche...) para o bebe ou para o pet, compra mais da mais barata. Desligado = ele so usa o que voce ja tem.",PetFood="Como o pet mata fome e sede: gastando itens de comida, usando as tigelas gratis da casa, ou so as tigelas.",TaskFloor="Faz as tarefas em um chao especial sobre o mapa, para nao depender de andar pela cidade.",HatchList="Quais ovos ele pode chocar. Vazio = qualquer ovo que voce tiver.",HatchCount="Quantos ovos chocar no total. 0 = sem limite.",HatchEggs="Choca automaticamente os ovos que estiverem disponiveis.",KeepBucks="Saldo de bucks que ele nunca gasta em compras automaticas.",BabyFarm="Care for baby needs.",PetFarm="Care for equipped pet needs.",HatchEggs="Hatch eligible eggs.",PetsOut="Limited to slots supported by the game.",Pet1="Choose a pet or Auto.",Pet2="Requires a supported second pet slot.",Skip="Select needs to leave unfinished.",Delay="Time between worker actions.",SessionBudget="Limit attempted Bucks shop purchases.",Theme="Change the interface colors.",RayfieldSize="Choose a comfortable window size."}
     local function copyValue(v) return type(v)=="table" and table.clone(v) or v end
     local function displayName(n) return renamed[n] or n end
     local function applyView()
@@ -763,6 +763,18 @@ TFarm:CreateToggle({ Name = "Auto Farm Baby", CurrentValue = false, Flag = "Baby
     Callback = function(v) C.BabyFarm = v end })
 TFarm:CreateToggle({ Name = "Auto Farm Pet", CurrentValue = false, Flag = "PetFarm",
     Callback = function(v) C.PetFarm = v end })
+TFarm:CreateDropdown({ Name = "Pets at once", Options = { "As many as the game allows", "1 pet only" },
+    CurrentOption = { "As many as the game allows" }, MultipleOptions = false, Flag = "PetsOut",
+    Callback = function(o) C.PetCount = (o[1] == "1 pet only") and "1 pet" or "2 pets" end })
+UI.DPet1 = TFarm:CreateDropdown({ Name = "Pet 1", Options = { "Auto" }, CurrentOption = { "Auto" },
+    MultipleOptions = false, Flag = "Pet1", Callback = function(o) C.Pet1 = o[1] or "Auto" end })
+UI.DPet2 = TFarm:CreateDropdown({ Name = "Pet 2", Options = { "Auto" }, CurrentOption = { "Auto" },
+    MultipleOptions = false, Flag = "Pet2", Callback = function(o) C.Pet2 = o[1] or "Auto" end })
+TFarm:CreateInput({ Name = "Search pets", CurrentValue = "", PlaceholderText = "e.g. dragon",
+    RemoveTextAfterFocusLost = false, Flag = "KindSearch", Callback = function(t) UI.rayPetSearch=t; refreshLists(t) end })
+TFarm:CreateButton({ Name = "Refresh pet + egg lists", Callback = function() refreshLists("") end })
+TFarm:CreateToggle({ Name = "Keep the same pet until it's Full Grown", CurrentValue = true, Flag = "StickyPet",
+    Callback = function(v) C.StickyPet = v end })
 UI.THatch = TFarm:CreateToggle({ Name = "Hatch Eggs", CurrentValue = false,
     Flag = "HatchEggs", Callback = function(v) C.HatchEggs = v end })
 TFarm:CreateToggle({ Name = "Task floor over the map (tasks done on it)", CurrentValue = true, Flag = "TaskFloor",
@@ -807,24 +819,13 @@ local TPets = newTab("Pets", "paw-print")
 
 TPets:CreateSection("Farm pet selection")
 TPets:CreateParagraph({Title="Choosing your pets",Content="Pet 1 and Pet 2 select individual pets. Auto uses the preferences below. Two pets require the game's supported second-pet slot. The search and filters narrow the displayed choices."})
-TPets:CreateDropdown({ Name = "Pets at once", Options = { "As many as the game allows", "1 pet only" },
-    CurrentOption = { "As many as the game allows" }, MultipleOptions = false, Flag = "PetsOut",
-    Callback = function(o) C.PetCount = (o[1] == "1 pet only") and "1 pet" or "2 pets" end })
 UI.PetPickerStatus=TPets:CreateParagraph({Title="Pet list",Content="Loading pet choices…"})
-UI.DPet1 = TPets:CreateDropdown({ Name = "Pet 1", Options = { "Auto" }, CurrentOption = { "Auto" },
-    MultipleOptions = false, Flag = "Pet1", Callback = function(o) C.Pet1 = o[1] or "Auto" end })
-UI.DPet2 = TPets:CreateDropdown({ Name = "Pet 2", Options = { "Auto" }, CurrentOption = { "Auto" },
-    MultipleOptions = false, Flag = "Pet2", Callback = function(o) C.Pet2 = o[1] or "Auto" end })
 UI.DFarmKinds = TPets:CreateDropdown({ Name = "Farm only these kinds (your pets — none = all)", Options = {},
     CurrentOption = {}, MultipleOptions = true, Flag = "FarmKinds",
     Callback = function(o) C.FarmKinds = type(o) == "table" and o or { o } end })
-TPets:CreateInput({ Name = "Search pets", CurrentValue = "", PlaceholderText = "e.g. dragon",
-    RemoveTextAfterFocusLost = false, Flag = "KindSearch", Callback = function(t) UI.rayPetSearch=t; refreshLists(t) end })
 TPets:CreateDropdown({Name="Pet selector rarity",Options={"All","Common","Uncommon","Rare","Ultra-Rare","Legendary"},CurrentOption={"All"},Flag="RayPetRarity",Callback=function(v) UI.rayPetRarity=v[1] or "All"; refreshLists(UI.rayPetSearch or "") end})
 TPets:CreateDropdown({Name="Pet selector age",Options={"All","Growing","Full Grown"},CurrentOption={"All"},Flag="RayPetAge",Callback=function(v) UI.rayPetAge=v[1] or "All"; refreshLists(UI.rayPetSearch or "") end})
 TPets:CreateDropdown({Name="Pet selector version",Options={"All","Regular","Neon","Mega","Favorites","Protected"},CurrentOption={"All"},Flag="RayPetVersion",Callback=function(v) UI.rayPetVersion=v[1] or "All"; refreshLists(UI.rayPetSearch or "") end})
-TPets:CreateToggle({ Name = "Keep the same pet until it's Full Grown", CurrentValue = true, Flag = "StickyPet",
-    Callback = function(v) C.StickyPet = v end })
 TPets:CreateDropdown({ Name = "When a pet is Full Grown",
     Options = { "Switch to the next pet", "Switch, same kind first", "Switch, prioritized kinds first",
                 "Keep farming it (bucks)" },
@@ -843,7 +844,6 @@ TPets:CreateDropdown({ Name = "Version", Options = { "Any pet", "Regular only", 
     Callback = function(o) C.PetVersion = o[1] or "Any pet" end })
 UI.DPriority = TPets:CreateDropdown({ Name = "Prioritized kinds", Options = {},
     CurrentOption = {}, MultipleOptions = true, Flag = "PriorityTypes", Callback = function(o) C.PriorityTypes = o end })
-TPets:CreateButton({ Name = "Refresh pet + egg lists", Callback = function() refreshLists("") end })
 
 TPets:CreateSection("Potions")
 TPets:CreateParagraph({Title="Before using potions",Content="Potion use changes your real inventory. Review the allowed potion types and target pets before enabling any potion switch. Bonus potions and Age-Up Potions have different purposes."})
