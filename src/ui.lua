@@ -185,7 +185,7 @@ return function(App)
 
         local ABAS_INFO = {
             { nome = "Entrega" }, { nome = "Fila" }, { nome = "Histórico" }, { nome = "Ajustes" },
-            { nome = "Diagnóstico" }, { nome = "Registro" }, { nome = "Site" }, { nome = "Farm" }, { nome = "Clonar" },
+            { nome = "Diagnóstico" }, { nome = "Registro" }, { nome = "Site" }, { nome = "Farm" },
         }
         local trilhoAbas = C.criar("Frame", {
             Parent = janela, BackgroundColor3 = Tema.painel, Position = UDim2.new(0, 12, 0, TOPO),
@@ -256,7 +256,7 @@ return function(App)
                 Parent = conteudo, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false,
             }, { C.padding(0, 12, 0, 12) })
         end
-        local pgEntrega, pgFila, pgHistorico, pgAjustes, pgDiag, pgRegistro, pgSite, pgFarm, pgClonar = table.unpack(paginas)
+        local pgEntrega, pgFila, pgHistorico, pgAjustes, pgDiag, pgRegistro, pgSite, pgFarm = table.unpack(paginas)
 
         local barra = C.criar("Frame", {
             Parent = janela, BackgroundColor3 = Tema.painel, AnchorPoint = Vector2.new(0, 1),
@@ -1292,10 +1292,9 @@ return function(App)
         end
 
         criarPaginaPawify(pgFarm, App.Pawify.autofarm, App.FarmShim, 8, "AutoFarm")
-        criarPaginaPawify(pgClonar, App.Pawify.clonador, App.CloneShim, 9, "Clonador")
 
         local login = C.criar("Frame", {
-            Parent = gui, Name = "Login", BackgroundColor3 = Tema.texto, BackgroundTransparency = 0.45,
+            Parent = gui, Name = "Login", BackgroundColor3 = Tema.texto, BackgroundTransparency = 0.08,
             Size = UDim2.new(1, 0, 1, 0), ZIndex = 40, Visible = false, Active = true,
         })
         local cartaoLogin = C.criar("Frame", {
@@ -1362,7 +1361,7 @@ return function(App)
         })
         botaoEntrar.ZIndex = 42
         local semSite = C.criar("TextButton", {
-            Parent = cartaoLogin, Text = "usar sem o site", Position = UDim2.new(0, 0, 0, 222), Size = UDim2.new(1, 0, 0, 16),
+            Parent = cartaoLogin, Text = "fechar o SAMHUB", Position = UDim2.new(0, 0, 0, 222), Size = UDim2.new(1, 0, 0, 16),
             BackgroundTransparency = 1, Font = Tema.fonteMedia, TextSize = 10, TextColor3 = Tema.lilas, ZIndex = 42,
         })
 
@@ -1407,7 +1406,18 @@ return function(App)
         botaoEntrar.MouseButton1Click:Connect(entrar)
         campoSenha.FocusLost:Connect(function(enter) if enter then entrar() end end)
         campoUsuario.FocusLost:Connect(function(enter) if enter then campoSenha:CaptureFocus() end end)
-        semSite.MouseButton1Click:Connect(esconderLogin)
+        semSite.MouseButton1Click:Connect(function() App.fechar() end)
+        maid:Add(Site.Mudou:Connect(function()
+            if Site.estado.liberado then
+                if login.Visible then esconderLogin() end
+            elseif login.Visible and not entrando then
+                avisoLogin.TextColor3 = Tema.suave
+                avisoLogin.Text = Site.estado.texto or ""
+            end
+        end))
+        if Site.configurado() and not Site.estado.liberado then
+            UI.mostrarLogin(Site.estado.texto ~= "não entrou" and Site.estado.texto or nil)
+        end
         maid:Add(Site.PedirLogin:Connect(function() UI.mostrarLogin() end))
 
         local vezStatus = 0

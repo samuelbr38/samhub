@@ -13,6 +13,10 @@ return function(App)
         end
 
         function Ctl.carregar()
+            if App.Site.configurado() and not App.Site.estado.liberado then
+                Utils.notificar("Entre com sua conta do site para usar o SAMHUB.", "aviso")
+                return
+            end
             if Ctl.estado == "carregando" or Ctl.estado == "ligado" then return end
             mudou("carregando")
             task.spawn(function()
@@ -47,9 +51,6 @@ return function(App)
     Pawify.autofarm = criarControle("src/autofarm.lua", "AutoFarm", App.FarmShim, function()
         local h = _G.__PawifyPetFarm
         if type(h) == "table" and type(h.destroy) == "function" then h.destroy() end
-    end)
-    Pawify.clonador = criarControle("src/housecloner.lua", "Clonador de casa", App.CloneShim, function()
-        if type(_G.HouseClonerKill) == "function" then _G.HouseClonerKill() end
     end)
     return Pawify
 end

@@ -70,7 +70,6 @@ App.Site      = modulo("site")(App)
 App.C        = modulo("componentes")(App)
 App.ShimFabrica = modulo("farmshim")(App)
 App.FarmShim  = App.ShimFabrica.novo()
-App.CloneShim = App.ShimFabrica.novo()
 App.Pawify    = modulo("pawify")(App)
 App.UI        = modulo("ui")(App)
 
@@ -102,7 +101,6 @@ function App.fechar()
     App.Popups.parar()
     App.Site.parar()
     App.Pawify.autofarm.parar()
-    App.Pawify.clonador.parar()
     maid:Clean()
     if env.SAMHUB == App then env.SAMHUB = nil end
 end

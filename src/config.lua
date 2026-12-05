@@ -1,6 +1,6 @@
 local Config = {}
 
-Config.VERSAO = "9.3"
+Config.VERSAO = "9.4"
 Config.PLACE_ADOPT_ME = 920587237
 
 Config.SAMHUB = {
@@ -83,6 +83,7 @@ Config.SAMHUB = {
     VOLTAR_SE_CAIR    = true,
     SITE_URL           = "https://hnvlcanhywxsgdoromba.supabase.co",
     SITE_CHAVE_PUBLICA = "sb_publishable_zg-cjy13XFwpmc2muNxFOg_vsM8h7sI",
+    PEDIR_LOGIN_SEMPRE = false,
     SITE_LIGADO       = true,
     SITE_AUTO_FILA    = true,
     TEMPO_ESTAVEL     = 1.5,

@@ -226,6 +226,10 @@ return function(App)
     end
 
     function Fila.iniciar()
+        if App.Site and App.Site.configurado() and not App.Site.estado.liberado then
+            Utils.notificar("Entre com sua conta do site para usar o SAMHUB.", "aviso")
+            return
+        end
         if rodando then return end
         if #pedidos == 0 then return Utils.setStatus("A fila está vazia", "aviso") end
         if App.Trade.estado() ~= "inativo" then

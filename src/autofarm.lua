@@ -292,9 +292,9 @@ local function loadLocalRayfield() return (getgenv and getgenv().__SAMHUB_RAYFIE
     end
     local view={mode="Simple", rows={}, sections={}, defaults={}, search=""}
     local basicFlags={BabyFarm=true,PetFarm=true,HatchEggs=true,PetsOut=true,Pet1=true,Pet2=true,KindSearch=true,Theme=true,UILanguage=true,RayfieldSize=true,RayfieldTaskGoal=true,RayfieldGoalAlerts=true,MiniDashboard=true,SaveSettings=true,ShopSearch=true,ShopItem=true,ShopAmount=true,KeepBucks=true,SessionBudget=true,RayPetRarity=true,RayPetAge=true,RayPetVersion=true}
-    local advancedSections={Needs=true,["Auto buy"]=true,["Pet recycling"]=true,["Travel settings"]=true,["Trade requests"]=true,["Live notification options"]=true,Other=true}
+    local advancedSections={["Auto buy"]=true,["Pet recycling"]=true,["Travel settings"]=true,["Trade requests"]=true,["Live notification options"]=true,Other=true}
     local renamed={ ["Auto Farm Baby"]="Baby Farm",["Auto Farm Pet"]="Pet Farm",["Never do these needs"]="Skip Tasks",["Pause between actions"]="Task Delay",["Pets at once"]="Equipped Pet Slots",["Farm only these kinds (your pets — none = all)"]="Preferred Pet Species",["Pause new automatic farm work"]="Pause Farm",["Would release"]="Recycling Preview",["How many to hatch (0 = no limit)"]="Hatch Limit (0 = unlimited)",["Never spend below ($)"]="Minimum Bucks Balance",["Keep Amount of this item in stock"]="Maintain Item Stock",["Black Screen / Performance Mode"]="Performance Mode",["Live task and reward notifications"]="Live Reward Alerts",["Enable periodic Discord summaries"]="Discord Summaries",["UI colour"]="Color Theme" }
-    local hints={BabyFarm="Care for baby needs.",PetFarm="Care for equipped pet needs.",HatchEggs="Hatch eligible eggs.",PetsOut="Limited to slots supported by the game.",Pet1="Choose a pet or Auto.",Pet2="Requires a supported second pet slot.",Skip="Select needs to leave unfinished.",Delay="Time between worker actions.",SessionBudget="Limit attempted Bucks shop purchases.",Theme="Change the interface colors.",RayfieldSize="Choose a comfortable window size."}
+    local hints={PrefBuy="Quando um pet pedir um item que voce nao tem (brinquedo, comida, coleira, carrinho...), compra na loja. So compra o que a loja vende por bucks e que esteja dentro do limite abaixo.",PrefMax="Preco maximo (em bucks) que ele aceita pagar por UM item pedido por um pet. Item mais caro que isso e ignorado.",AutoBuyFood="Quando acabar a comida/bebida (maca, agua, sanduiche...) para o bebe ou para o pet, compra mais da mais barata. Desligado = ele so usa o que voce ja tem.",PetFood="Como o pet mata fome e sede: gastando itens de comida, usando as tigelas gratis da casa, ou so as tigelas.",TaskFloor="Faz as tarefas em um chao especial sobre o mapa, para nao depender de andar pela cidade.",HatchList="Quais ovos ele pode chocar. Vazio = qualquer ovo que voce tiver.",HatchCount="Quantos ovos chocar no total. 0 = sem limite.",HatchEggs="Choca automaticamente os ovos que estiverem disponiveis.",KeepBucks="Saldo de bucks que ele nunca gasta em compras automaticas.",BabyFarm="Care for baby needs.",PetFarm="Care for equipped pet needs.",HatchEggs="Hatch eligible eggs.",PetsOut="Limited to slots supported by the game.",Pet1="Choose a pet or Auto.",Pet2="Requires a supported second pet slot.",Skip="Select needs to leave unfinished.",Delay="Time between worker actions.",SessionBudget="Limit attempted Bucks shop purchases.",Theme="Change the interface colors.",RayfieldSize="Choose a comfortable window size."}
     local function copyValue(v) return type(v)=="table" and table.clone(v) or v end
     local function displayName(n) return renamed[n] or n end
     local function applyView()
@@ -770,14 +770,7 @@ TFarm:CreateToggle({ Name = "Task floor over the map (tasks done on it)", Curren
         C.TaskFloor = v
         if Floor and Booted.ready then task.spawn(function() Floor:apply() end) end
     end })
-TFarm:CreateSection("Eggs")
-TFarm:CreateParagraph({Title="Egg settings",Content="Choose which eggs are eligible and how many to hatch. Leaving the selection empty means any eligible egg; 0 means no hatch limit. Buying eggs is controlled separately in Shop."})
-UI.DHatchList = TFarm:CreateDropdown({ Name = "Hatch these eggs (none = any)", Options = {}, CurrentOption = {},
-    MultipleOptions = true, Flag = "HatchList", Callback = function(o) C.HatchList = o end })
-TFarm:CreateInput({ Name = "How many to hatch (0 = no limit)", CurrentValue = "0", PlaceholderText = "0",
-    RemoveTextAfterFocusLost = false, Flag = "HatchCount", Callback = function(t) C.HatchCount = num(t) end })
-
-TFarm:CreateSection("Needs")
+TFarm:CreateSection("Auto buy: food and items")
 TFarm:CreateParagraph({Title="Food and task preferences",Content="Free bowls can help avoid spending Bucks on food. Choose which needs to skip. Review the purchase switches and price limit before enabling them."})
 TFarm:CreateDropdown({ Name = "Pet hunger / thirst", Options = { "Food items first", "Free bowls first", "Free bowls only" },
     CurrentOption = { "Food items first" }, MultipleOptions = false, Flag = "PetFood",
@@ -792,6 +785,13 @@ TFarm:CreateDropdown({ Name = "Never do these needs", Options = ORDER, CurrentOp
     Flag = "Skip", Callback = function(o) C.Skip = o end })
 TFarm:CreateSlider({ Name = "Pause between actions", Range = { 0.1, 2 }, Increment = 0.05, Suffix = "s",
     CurrentValue = 0.25, Flag = "Delay", Callback = function(v) C.Delay = v end })
+TFarm:CreateSection("Eggs")
+TFarm:CreateParagraph({Title="Egg settings",Content="Choose which eggs are eligible and how many to hatch. Leaving the selection empty means any eligible egg; 0 means no hatch limit. Buying eggs is controlled separately in Shop."})
+UI.DHatchList = TFarm:CreateDropdown({ Name = "Hatch these eggs (none = any)", Options = {}, CurrentOption = {},
+    MultipleOptions = true, Flag = "HatchList", Callback = function(o) C.HatchList = o end })
+TFarm:CreateInput({ Name = "How many to hatch (0 = no limit)", CurrentValue = "0", PlaceholderText = "0",
+    RemoveTextAfterFocusLost = false, Flag = "HatchCount", Callback = function(t) C.HatchCount = num(t) end })
+
 TFarm:CreateSection("Quick actions")
 TFarm:CreateButton({ Name = "Go to the task floor", Callback = function()
     task.spawn(function() if Floor then Floor:goManual() end end)

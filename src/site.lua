@@ -7,7 +7,7 @@ return function(App)
     local Site = {}
     Site.Mudou = Utils.Sinal()
     Site.PedirLogin = Utils.Sinal()
-    Site.estado = { logado = false, conta = nil, texto = "não entrou", ultimaBusca = nil, naFila = 0, erro = nil }
+    Site.estado = { liberado = false, logado = false, conta = nil, texto = "não entrou", ultimaBusca = nil, naFila = 0, erro = nil }
 
     local ARQUIVO = "samhub_site.json"
     local sessao = nil
@@ -77,6 +77,7 @@ return function(App)
         if not ok and sessaoCaiu(r) then
             pararLoop()
             sessao = nil
+            Site.estado.liberado = false
             Utils.salvarJSON(ARQUIVO, {})
             Site.estado.erro = r
             avisar("a sessão caiu: entre de novo", false)
@@ -126,6 +127,7 @@ return function(App)
             return
         end
         Site.estado.erro = nil
+        Site.estado.liberado = true
         Site.estado.ultimaBusca = os.date("%H:%M:%S")
         local lista = type(r) == "table" and type(r.pedidos) == "table" and r.pedidos or {}
         Site.estado.naFila = #lista
@@ -192,7 +194,8 @@ return function(App)
         pararLoop()
         vistos = {}
         sessao = { conta = tostring(r.conta or usuario), token = r.token }
-        Utils.salvarJSON(ARQUIVO, sessao)
+        Site.estado.liberado = true
+        if not S.PEDIR_LOGIN_SEMPRE then Utils.salvarJSON(ARQUIVO, sessao) end
         avisar("conectado como " .. sessao.conta, true)
         Utils.notificar("🌐 Conectado ao site como " .. sessao.conta, "ok")
         loop()
@@ -203,6 +206,7 @@ return function(App)
         local antiga = sessao
         pararLoop()
         sessao = nil
+        Site.estado.liberado = false
         Utils.salvarJSON(ARQUIVO, {})
         avisar("saiu", false)
         if antiga then
@@ -255,13 +259,14 @@ return function(App)
             avisar("site não configurado", false)
             return
         end
-        local salvo = Utils.lerJSON(ARQUIVO)
+        local salvo = (not S.PEDIR_LOGIN_SEMPRE) and Utils.lerJSON(ARQUIVO) or nil
         if type(salvo) == "table" and type(salvo.token) == "string" and type(salvo.conta) == "string" then
             sessao = { conta = salvo.conta, token = salvo.token }
             avisar("conectando como " .. salvo.conta .. "...", false)
             task.spawn(function()
                 local ok, r = chamar("samhub_ping", { p_roblox = meuNick() })
                 if ok then
+                    Site.estado.liberado = true
                     avisar("conectado como " .. sessao.conta, true)
                     Site.log("🟢 SAMHUB aberto", "Roblox: @" .. tostring(meuNick()), "ok")
                     loop()
