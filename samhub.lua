@@ -2,7 +2,7 @@ local REPO = "https://raw.githubusercontent.com/samuelbr38/samhub/refs/heads/mai
 
 local MODO_DEV = false
 
-local MODULOS = { "config", "tema", "utils", "historico", "scanner", "mapeador", "casa", "trade", "fila", "popups", "site", "componentes", "ui" }
+local MODULOS = { "config", "tema", "utils", "historico", "scanner", "mapeador", "casa", "trade", "fila", "popups", "site", "componentes", "farmshim", "pawify", "ui" }
 
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 if env.SAMHUB and env.SAMHUB.fechar then
@@ -45,6 +45,9 @@ while faltam > 0 and os.clock() - inicio < 30 do
     task.wait()
 end
 
+local App = {}
+App.baixar = baixar
+
 local function modulo(nome)
     local codigo = codigos[nome]
     assert(codigo, "[SAMHUB] Faltou o arquivo src/" .. nome .. ".lua no GitHub")
@@ -53,7 +56,6 @@ local function modulo(nome)
     return fn()
 end
 
-local App = {}
 App.Config    = modulo("config")
 App.Tema      = modulo("tema")
 App.Utils     = modulo("utils")(App)
@@ -66,6 +68,10 @@ App.Fila      = modulo("fila")(App)
 App.Popups    = modulo("popups")(App)
 App.Site      = modulo("site")(App)
 App.C        = modulo("componentes")(App)
+App.ShimFabrica = modulo("farmshim")(App)
+App.FarmShim  = App.ShimFabrica.novo()
+App.CloneShim = App.ShimFabrica.novo()
+App.Pawify    = modulo("pawify")(App)
 App.UI        = modulo("ui")(App)
 
 local S = App.Config.SAMHUB
@@ -95,6 +101,8 @@ function App.fechar()
     App.Casa.pararVigia()
     App.Popups.parar()
     App.Site.parar()
+    App.Pawify.autofarm.parar()
+    App.Pawify.clonador.parar()
     maid:Clean()
     if env.SAMHUB == App then env.SAMHUB = nil end
 end

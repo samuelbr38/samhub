@@ -185,7 +185,7 @@ return function(App)
 
         local ABAS_INFO = {
             { nome = "Entrega" }, { nome = "Fila" }, { nome = "Histórico" }, { nome = "Ajustes" },
-            { nome = "Diagnóstico" }, { nome = "Registro" }, { nome = "Site" },
+            { nome = "Diagnóstico" }, { nome = "Registro" }, { nome = "Site" }, { nome = "Farm" }, { nome = "Clonar" },
         }
         local trilhoAbas = C.criar("Frame", {
             Parent = janela, BackgroundColor3 = Tema.painel, Position = UDim2.new(0, 12, 0, TOPO),
@@ -240,7 +240,7 @@ return function(App)
             local botao = C.criar("TextButton", {
                 Parent = trilhoAbas, LayoutOrder = i, Text = aba.nome, AutoButtonColor = false,
                 BackgroundColor3 = Tema.lilas, BackgroundTransparency = 1, Size = UDim2.new(larguraAba, -2, 1, 0),
-                Font = Tema.fonteMedia, TextSize = 11, TextColor3 = Tema.suave,
+                Font = Tema.fonteMedia, TextSize = se(#ABAS_INFO > 8, 9, se(#ABAS_INFO > 7, 10, 11)), TextColor3 = Tema.suave,
             }, { C.redondo() })
             botao.MouseEnter:Connect(function()
                 if abaAtual ~= i and not (UIS.TouchEnabled and not UIS.MouseEnabled) then
@@ -256,7 +256,7 @@ return function(App)
                 Parent = conteudo, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false,
             }, { C.padding(0, 12, 0, 12) })
         end
-        local pgEntrega, pgFila, pgHistorico, pgAjustes, pgDiag, pgRegistro, pgSite = table.unpack(paginas)
+        local pgEntrega, pgFila, pgHistorico, pgAjustes, pgDiag, pgRegistro, pgSite, pgFarm, pgClonar = table.unpack(paginas)
 
         local barra = C.criar("Frame", {
             Parent = janela, BackgroundColor3 = Tema.painel, AnchorPoint = Vector2.new(0, 1),
@@ -947,6 +947,352 @@ return function(App)
         end
         maid:Add(Site.Mudou:Connect(renderSite))
         renderSite()
+
+        local function criarPaginaPawify(pg, ctl, shim, indice, titulo)
+        local cardCats, cardLinhasFarm = colunas(pg, 0.27)
+        semLista(cardCats)
+        C.cabecalho(cardCats, 0, nil, titulo)
+        local botaoFarm = C.botao({
+            Parent = cardCats, Position = UDim2.new(0, 0, 0, 22), Texto = "Ligar " .. titulo, Variante = "primario",
+            Size = UDim2.new(1, 0, 0, 26), TextSize = 10,
+            OnClick = function()
+                if ctl.estado == "ligado" then ctl.parar() else ctl.carregar() end
+            end,
+        })
+        local textoEstadoFarm = C.texto({
+            Parent = cardCats, Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(1, 0, 0, 30),
+            TextWrapped = true, TextSize = 9, TextColor3 = Tema.suave, TextYAlignment = Enum.TextYAlignment.Top, Text = "",
+        })
+        local listaCats = scroll(cardCats, { Position = UDim2.new(0, 0, 0, 84), Size = UDim2.new(1, 0, 1, -84) })
+        C.padding(0, 4, 0, 0).Parent = listaCats
+        C.lista(3).Parent = listaCats
+
+        semLista(cardLinhasFarm)
+        local tituloFarm = C.cabecalho(cardLinhasFarm, 0, nil, titulo)
+        local tituloFarmTexto = tituloFarm:FindFirstChildWhichIsA("TextLabel")
+        local rolagemFarm = scroll(cardLinhasFarm, { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -22) })
+        C.padding(0, 8, 0, 0).Parent = rolagemFarm
+        C.lista(5).Parent = rolagemFarm
+
+        local linhasFarm, abaDesenhada, contagemDesenhada = {}, nil, -1
+
+        local fundoFarm = C.criar("Frame", {
+            Parent = gui, Name = "FarmPicker" .. titulo, BackgroundColor3 = Tema.texto, BackgroundTransparency = 0.45,
+            Size = UDim2.new(1, 0, 1, 0), ZIndex = 45, Visible = false, Active = true,
+        })
+        local cartaoFarm = C.criar("Frame", {
+            Parent = fundoFarm, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.new(0, 300, 0, 300), BackgroundColor3 = Tema.fundo, ZIndex = 46,
+        }, { C.canto(16), C.borda(Tema.bordaForte, 1.5, 0), C.padding(12, 14, 12, 14) })
+        local escalaFarm = C.criar("UIScale", { Parent = cartaoFarm })
+        local tituloPicker = C.texto({
+            Parent = cartaoFarm, Size = UDim2.new(1, 0, 0, 18), Font = Tema.fonteForte, TextSize = 12,
+            TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 47, Text = "",
+        })
+        local buscaPicker = C.input({
+            Parent = cartaoFarm, Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 0, 24), Placeholder = "buscar...",
+        })
+        buscaPicker.ZIndex = 47
+        local listaPicker = scroll(cartaoFarm, { Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(1, 0, 1, -86), ZIndex = 47 })
+        C.lista(3).Parent = listaPicker
+        local textoPopup = C.texto({
+            Parent = cartaoFarm, Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 1, -62), TextWrapped = true,
+            TextYAlignment = Enum.TextYAlignment.Top, TextSize = 11, ZIndex = 47, Visible = false, Text = "",
+        })
+        local rodapePicker = C.criar("Frame", {
+            Parent = cartaoFarm, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
+            Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, ZIndex = 47,
+        }, { C.criar("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+        local function fecharPicker() fundoFarm.Visible = false end
+        local function botaoRodape(texto, ordem, fn, variante)
+            local b = C.botao({
+                Parent = rodapePicker, LayoutOrder = ordem, Texto = texto, Variante = variante, Size = UDim2.new(0, 110, 1, 0),
+                TextSize = 10, OnClick = fn,
+            })
+            b.ZIndex = 48
+            return b
+        end
+        local function limparRodape()
+            for _, f in ipairs(rodapePicker:GetChildren()) do if f:IsA("TextButton") then f:Destroy() end end
+        end
+        local function ajustarEscalaFarm()
+            local camera = workspace.CurrentCamera
+            local tela = camera and camera.ViewportSize or Vector2.new(800, 600)
+            escalaFarm.Scale = math.clamp(math.min((tela.X - 20) / 300, (tela.Y - 20) / 300), 0.6, 1)
+        end
+        ajustarEscalaFarm()
+
+        local conBusca
+        local function abrirEscolha(e)
+            limparRodape()
+            textoPopup.Visible = false
+            buscaPicker.Visible, listaPicker.Visible = true, true
+            tituloPicker.Text = e.nome
+            buscaPicker.Text = ""
+            local function desenhar()
+                for _, f in ipairs(listaPicker:GetChildren()) do if f:IsA("TextButton") then f:Destroy() end end
+                local filtro = string.lower(Utils.limpar(buscaPicker.Text))
+                local escolhidos = {}
+                for _, v in ipairs(e.value or {}) do escolhidos[v] = true end
+                local n = 0
+                for i, opcao in ipairs(e.opcoes or {}) do
+                    if filtro == "" or string.find(string.lower(tostring(opcao)), filtro, 1, true) then
+                        n = n + 1
+                        if n > 250 then break end
+                        local marcado = escolhidos[opcao]
+                        local b = C.botao({
+                            Parent = listaPicker, LayoutOrder = i, Texto = se(marcado, "✓ ", "") .. tostring(opcao),
+                            Variante = se(marcado, "primario", "secundario"), Size = UDim2.new(1, -4, 0, 24), TextSize = 10,
+                            OnClick = function()
+                                if e.multiplo then
+                                    local nova, achou = {}, false
+                                    for _, v in ipairs(e.value or {}) do
+                                        if v == opcao then achou = true else table.insert(nova, v) end
+                                    end
+                                    if not achou then table.insert(nova, opcao) end
+                                    e:Set(nova)
+                                    desenhar()
+                                else
+                                    e:Set({ opcao })
+                                    fecharPicker()
+                                end
+                            end,
+                        })
+                        b.ZIndex = 48
+                    end
+                end
+            end
+            if conBusca then conBusca:Disconnect() end
+            conBusca = buscaPicker:GetPropertyChangedSignal("Text"):Connect(desenhar)
+            botaoRodape("Fechar", 1, fecharPicker, "primario")
+            if e.multiplo then botaoRodape("Limpar", 0, function() e:Set({}) desenhar() end) end
+            desenhar()
+            ajustarEscalaFarm()
+            fundoFarm.Visible = true
+        end
+
+        maid:Add(shim.Popup:Connect(function(p)
+            limparRodape()
+            buscaPicker.Visible, listaPicker.Visible = false, false
+            textoPopup.Visible = true
+            tituloPicker.Text = tostring(p.title or "")
+            textoPopup.Text = tostring(p.content or "")
+            for i, op in ipairs(p.options or {}) do
+                botaoRodape(tostring(op.text or "OK"), i, function()
+                    fecharPicker()
+                    if op.callback then task.spawn(op.callback) end
+                end, se(i == #p.options, "primario", "secundario"))
+            end
+            ajustarEscalaFarm()
+            fundoFarm.Visible = true
+        end))
+        maid:Add(shim.Aviso:Connect(function(titulo, texto)
+            Utils.notificar(titulo .. ": " .. texto, "info")
+        end))
+
+        local function textoValor(e)
+            if e.__type == "Stat" then
+                local v = e.value
+                if type(v) == "number" then v = string.format("%d", math.floor(v + 0.5)) end
+                return (e.prefixo or "") .. tostring(v) .. (e.sufixo or "")
+            end
+            return string.format("%d%%", math.floor(((e.value - e.min) / math.max(1e-9, e.max - e.min)) * 100 + 0.5))
+        end
+
+        local function construirLinha(e, ordem)
+            local tipo = e.__type
+            if tipo == "Section" then
+                local linha = C.linha(rolagemFarm, ordem, 20)
+                local b = C.criar("TextButton", {
+                    Parent = linha, Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Tema.painel2, AutoButtonColor = false,
+                    Text = tostring(e.title and e.title.Text or e.nome), Font = Tema.fonteForte, TextSize = 10,
+                    TextColor3 = Tema.lilasEscuro, TextXAlignment = Enum.TextXAlignment.Left,
+                }, { C.canto(8), C.padding(0, 8, 0, 8) })
+                b.MouseButton1Click:Connect(function()
+                    if e.alternar then pcall(e.alternar) end
+                end)
+                return linha
+            elseif tipo == "Text" then
+                local linha = C.criar("Frame", {
+                    Parent = rolagemFarm, LayoutOrder = ordem, BackgroundColor3 = Tema.painel2,
+                    Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                }, { C.canto(8), C.padding(6, 8, 6, 8), C.lista(2) })
+                C.texto({
+                    Parent = linha, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                    Text = tostring(e.nome), Font = Tema.fonteForte, TextSize = 10, TextWrapped = true,
+                })
+                C.texto({
+                    Parent = linha, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                    Text = tostring(e.texto or ""), TextSize = 9, TextColor3 = Tema.suave, TextWrapped = true,
+                })
+                return linha
+            elseif tipo == "Toggle" then
+                local linha = C.toggle({
+                    Parent = rolagemFarm, LayoutOrder = ordem, Texto = e.nome, Descricao = e.descricao, Valor = e.value,
+                    OnChange = function(v) e:Set(v) end,
+                })
+                return linha
+            elseif tipo == "Button" then
+                return C.botao({
+                    Parent = rolagemFarm, LayoutOrder = ordem, Texto = e.nome, Size = UDim2.new(1, 0, 0, 26), TextSize = 10,
+                    OnClick = function() if e.callback then task.spawn(e.callback) end end,
+                })
+            elseif tipo == "Input" then
+                local linha = C.criar("Frame", {
+                    Parent = rolagemFarm, LayoutOrder = ordem, BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                }, { C.lista(2) })
+                C.texto({
+                    Parent = linha, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 14), Text = e.nome, Font = Tema.fonteMedia,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                })
+                local caixa = C.input({
+                    Parent = linha, LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 26), Placeholder = e.placeholder,
+                })
+                caixa.Text = e.value
+                caixa.FocusLost:Connect(function()
+                    if caixa.Text ~= e.value then e:Set(caixa.Text) end
+                end)
+                e.caixaAtual = caixa
+                return linha
+            elseif tipo == "Slider" then
+                local linha = C.linha(rolagemFarm, ordem, 24)
+                C.texto({ Parent = linha, Text = e.nome, Size = UDim2.new(1, -110, 1, 0), Font = Tema.fonteMedia, TextTruncate = Enum.TextTruncate.AtEnd })
+                local caixa = C.criar("Frame", {
+                    Parent = linha, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+                    Size = UDim2.new(0, 104, 0, 22), BackgroundColor3 = Tema.painel2,
+                }, { C.redondo(), C.borda(Tema.bordaForte) })
+                local passo = e.passo
+                local casas = se(passo >= 1, 0, se(passo >= 0.1, 1, 2))
+                C.texto({
+                    Parent = caixa, Size = UDim2.new(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center,
+                    Font = Tema.fonteMedia, TextSize = 10,
+                    Text = string.format("%." .. casas .. "f%s", e.value, e.sufixo or ""),
+                })
+                for _, info in ipairs({ { "–", -passo, UDim2.new(0, 0, 0, 0) }, { "+", passo, UDim2.new(1, -24, 0, 0) } }) do
+                    local b = C.criar("TextButton", {
+                        Parent = caixa, Text = info[1], Position = info[3], Size = UDim2.new(0, 24, 1, 0),
+                        BackgroundTransparency = 1, Font = Tema.fonteForte, TextSize = 13, TextColor3 = Tema.lilas,
+                    })
+                    b.MouseButton1Click:Connect(function() e:Set(e.value + info[2]) end)
+                end
+                return linha
+            elseif tipo == "Dropdown" then
+                local linha = C.criar("Frame", {
+                    Parent = rolagemFarm, LayoutOrder = ordem, BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+                }, { C.lista(2) })
+                C.texto({
+                    Parent = linha, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 14), Text = e.nome, Font = Tema.fonteMedia,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                })
+                local atual = table.concat(e.value or {}, ", ")
+                if atual == "" then atual = "(nenhum)" end
+                C.botao({
+                    Parent = linha, LayoutOrder = 2, Texto = atual .. "  ▾", Size = UDim2.new(1, 0, 0, 24), TextSize = 10,
+                    OnClick = function() abrirEscolha(e) end,
+                })
+                return linha
+            else
+                local linha = C.linha(rolagemFarm, ordem, 18)
+                C.texto({ Parent = linha, Text = e.nome, Size = UDim2.new(0.6, 0, 1, 0), TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd })
+                C.texto({
+                    Parent = linha, Text = textoValor(e), Position = UDim2.new(0.6, 0, 0, 0), Size = UDim2.new(0.4, 0, 1, 0),
+                    TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = Tema.suave,
+                })
+                return linha
+            end
+        end
+
+        local function desenharCategorias()
+            for _, f in ipairs(listaCats:GetChildren()) do if f:IsA("TextButton") then f:Destroy() end end
+            for i, aba in ipairs(shim.ordem) do
+                local ativa = shim.selecionada == aba
+                C.botao({
+                    Parent = listaCats, LayoutOrder = i, Texto = aba.nome, Variante = se(ativa, "primario", "secundario"),
+                    Size = UDim2.new(1, -2, 0, 22), TextSize = 10,
+                    OnClick = function() aba:Select() end,
+                })
+            end
+        end
+
+        local farmSujo = true
+        local function desenharFarm()
+            farmSujo = false
+            local aba = shim.selecionada or shim.ordem[1]
+            if aba and shim.selecionada == nil then shim.selecionada = aba end
+            for _, linha in ipairs(linhasFarm) do
+                if linha.frame then linha.frame:Destroy() end
+                if linha.raw then linha.raw.ouvintes = {} end
+            end
+            linhasFarm = {}
+            abaDesenhada = aba
+            contagemDesenhada = aba and #aba.elementos or -1
+            desenharCategorias()
+            if not aba then
+                tituloFarmTexto.Text = titulo
+                return
+            end
+            tituloFarmTexto.Text = aba.nome
+            for i, e in ipairs(aba.elementos) do
+                local frame = construirLinha(e, i)
+                frame.Visible = e.main.Visible
+                local linha = { raw = e, frame = frame, ordem = i }
+                table.insert(e.ouvintes, function()
+                    linha.mexeu = true
+                    farmSujo = true
+                end)
+                table.insert(linhasFarm, linha)
+            end
+        end
+
+        local function sincronizarFarm()
+            local aba = shim.selecionada or shim.ordem[1]
+            if aba ~= abaDesenhada or (aba and #aba.elementos ~= contagemDesenhada) then
+                return desenharFarm()
+            end
+            for i, linha in ipairs(linhasFarm) do
+                local e = linha.raw
+                if linha.mexeu then
+                    linha.mexeu = false
+                    local foco = e.caixaAtual and e.caixaAtual.Parent and e.caixaAtual:IsFocused()
+                    if not foco then
+                        if linha.frame then linha.frame:Destroy() end
+                        linha.frame = construirLinha(e, linha.ordem)
+                    end
+                end
+                if linha.frame then linha.frame.Visible = e.main.Visible end
+            end
+            farmSujo = false
+        end
+
+        local function renderEstadoFarm()
+            local st = ctl.estado
+            botaoFarm.Text = se(st == "ligado", "Parar " .. titulo, se(st == "carregando", "Carregando...", "Ligar " .. titulo))
+            if st == "erro" then
+                textoEstadoFarm.Text = tostring(ctl.erro)
+            elseif st == "ligado" then
+                textoEstadoFarm.Text = titulo .. " rodando"
+            elseif st == "carregando" then
+                textoEstadoFarm.Text = "baixando e iniciando..."
+            else
+                textoEstadoFarm.Text = "Toque para baixar e ligar"
+            end
+        end
+        maid:Add(ctl.Mudou:Connect(renderEstadoFarm))
+        renderEstadoFarm()
+        maid:Add(shim.Mudou:Connect(function() farmSujo = true end))
+        aoAbrirAba[indice] = function()
+            desenharFarm()
+            while gui.Parent and abaAtual == indice do
+                if farmSujo then pcall(sincronizarFarm) end
+                task.wait(0.4)
+            end
+        end
+        end
+
+        criarPaginaPawify(pgFarm, App.Pawify.autofarm, App.FarmShim, 8, "AutoFarm")
+        criarPaginaPawify(pgClonar, App.Pawify.clonador, App.CloneShim, 9, "Clonador")
 
         local login = C.criar("Frame", {
             Parent = gui, Name = "Login", BackgroundColor3 = Tema.texto, BackgroundTransparency = 0.45,

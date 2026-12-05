@@ -1,6 +1,6 @@
 local Config = {}
 
-Config.VERSAO = "8.9"
+Config.VERSAO = "9.3"
 Config.PLACE_ADOPT_ME = 920587237
 
 Config.SAMHUB = {
@@ -22,10 +22,10 @@ Config.SAMHUB = {
     NOMES_RECUSAR   = { "decline", "cancel" },
 
     PALAVRAS_CAIXA_CORREIO = { "mail", "correio", "trade house", "list for trade" },
-    TEXTO_LISTAR_CASA      = { "List for Trade", "Trade House", "Listar para troca" },
-    TEXTO_DESLISTAR        = { "Unlist from Trade", "Unlist", "Remove from Trade", "Remover da troca" },
-    TEXTO_TROCAR_CASA      = { "Change House", "Trocar de casa", "Mudar de casa" },
-    TEXTO_MENU_CAIXA_EXTRA = { "Throw Party", "Lock Door", "Unlock Door", "Change House" },
+    TEXTO_LISTAR_CASA      = { "List for Trade", "Trade House", "Listar para troca", "Anunciar para troca", "Anunciar casa para troca" },
+    TEXTO_DESLISTAR        = { "Unlist from Trade", "Unlist", "Remove from Trade", "Remover da troca", "Remover anúncio", "Remover anuncio", "Remover anúncio de troca", "Cancelar anúncio", "Cancelar anuncio", "Parar de anunciar", "Desanunciar", "Remover anúncio da troca", "Retirar anúncio", "Não anunciar para troca", "Remover anúncio para troca" },
+    TEXTO_TROCAR_CASA      = { "Change House", "Trocar de casa", "Mudar de casa", "Mudar Casa", "Trocar casa" },
+    TEXTO_MENU_CAIXA_EXTRA = { "Throw Party", "Lock Door", "Unlock Door", "Change House", "Dar Festa", "Fazer Festa", "Trancar a Porta", "Destrancar a Porta", "Mudar Casa" },
     CONFIRMAR_LISTAGEM     = { "Yes", "Confirm", "OK", "Okay", "Sim", "Confirmar" },
     TEXTO_MUDAR_PARA_CASA  = { "Go!", "Go", "Move In", "Move Here" },
     PALAVRAS_A_VENDA       = { "unlist", "for trade", "listed", "à venda" },
