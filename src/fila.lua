@@ -197,6 +197,7 @@ return function(App)
             if App.Popups then
                 if S.AUTO_CASH_OUT then pcall(App.Popups.resolverCheque) end
                 if S.NEGAR_VER_ITENS then pcall(App.Popups.resolverVerItens) end
+                if S.NEGAR_EVENTO then pcall(App.Popups.resolverEvento) end
             end
             pcall(App.Casa.fecharHomesSeDeixei)
             local t = 0

@@ -257,6 +257,51 @@ return function(App)
         return false
     end
 
+    local marcadosEvento = setmetatable({}, { __mode = "k" })
+    local falhasEvento = 0
+    local pausaEventoAte = 0
+
+    function Popups.resolverEvento()
+        if os.clock() < pausaEventoAte then return false end
+        local pergunta = acharTextoNaTela(S.TEXTOS_EVENTO)
+        if not pergunta then return false end
+        local quadro, botaoNao = quadroCom(pergunta, S.TEXTO_NAO)
+        if not botaoNao then return false end
+        local botaoSim = Utils.acharBotao(quadro, S.TEXTO_SIM)
+
+        if not marcadosEvento[quadro] then
+            marcadosEvento[quadro] = true
+            local evitar = { botaoNao }
+            if botaoSim then table.insert(evitar, botaoSim) end
+            local alvo, area = caixaNaoMostrar(quadro, evitar, S.TEXTOS_NAO_MOSTRAR)
+            if alvo and not ehDoCash(alvo, evitar) then
+                local antes = fotoDe(area)
+                local ok = Utils.clicar(alvo, area, function() return fotoDe(area) ~= antes end, 1.2, 2)
+                if not ok then Utils.aviso("evento: cliquei em 'Do not show again', mas não vi ela mudar") end
+                task.wait(0.25)
+            else
+                Utils.aviso("evento: não achei a caixinha 'Do not show again' (aperto No mesmo assim)")
+            end
+        end
+
+        if not botaoNao.Parent or not Utils.naTela(botaoNao) then return true end
+        local ok = Utils.clicar(botaoNao, quadro, function()
+            return not botaoNao.Parent or not Utils.naTela(botaoNao)
+        end, 2.5)
+        if ok then
+            falhasEvento = 0
+            Utils.notificar("🎄 Aviso de evento: marquei 'não mostrar' e apertei No", "ok")
+            return true
+        end
+        falhasEvento += 1
+        if falhasEvento >= 3 then
+            falhasEvento = 0
+            pausaEventoAte = os.clock() + 30
+            Utils.notificar("Não consegui apertar No no aviso de evento. Aperte você (tento de novo em 30s).", "aviso")
+        end
+        return false
+    end
+
     local falhasRecebido = 0
     local pausaRecebidoAte = 0
     local fechandoRecebido = false
@@ -413,6 +458,10 @@ return function(App)
                 if S.NEGAR_VER_ITENS then
                     local ok, err = pcall(Popups.resolverVerItens)
                     if not ok then Utils.aviso("ver itens: " .. tostring(err)) end
+                end
+                if S.NEGAR_EVENTO then
+                    local ok, err = pcall(Popups.resolverEvento)
+                    if not ok then Utils.aviso("evento: " .. tostring(err)) end
                 end
             end
         end)

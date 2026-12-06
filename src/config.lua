@@ -1,6 +1,6 @@
 local Config = {}
 
-Config.VERSAO = "9.4"
+Config.VERSAO = "9.5"
 Config.PLACE_ADOPT_ME = 920587237
 
 Config.SAMHUB = {
@@ -51,6 +51,7 @@ Config.SAMHUB = {
     TEXTOS_CHEQUE      = { "do not show again", "bank of adopt me", "pay to the order", "playing adopt me" },
     TEXTOS_NAO_MOSTRAR = { "do not show again", "don't show again", "dont show again", "não mostrar" },
 
+    TEXTOS_EVENTO        = { "teleport there now", "is starting soon" },
     TEXTOS_VER_ITENS     = { "access to view your items", "view your items?" },
     TEXTOS_SEMPRE_ESCOLHA = { "always use this choice", "sempre usar esta escolha" },
     TEXTOS_NEGOU_ITENS   = { "automatically deny access", "deny access to view your items" },
@@ -77,6 +78,7 @@ Config.SAMHUB = {
     AUTO_CASH_OUT     = true,
     ANTI_AFK          = true,
     NEGAR_VER_ITENS   = true,
+    NEGAR_EVENTO      = true,
     FECHAR_ITEM_RECEBIDO = true,
     URL_MAIN          = "https://raw.githubusercontent.com/samuelbr38/samhub/refs/heads/main/samhub.lua",
     TENTAR_DE_NOVO    = true,
@@ -105,7 +107,7 @@ Config.AJUSTES_SALVOS = {
     "RECUSAR_OUTROS", "ACEITAR_PEDIDO", "VERIFICAR_CASA", "LISTAR_AO_ATIVAR",
     "ANDAR_ATE_CAIXA", "CONFERIR_VENDA", "CAIXAS", "CAIXA_OBJETO", "MINIMIZAR_AUTO", "POPUPS",
     "TEMPO_ESTAVEL", "DELAY_MIN", "DELAY_MAX", "CONFERIR_ENTREGA", "AUTO_CASH_OUT", "ANTI_AFK", "SITE_LIGADO", "SITE_AUTO_FILA",
-    "NEGAR_VER_ITENS", "FECHAR_ITEM_RECEBIDO", "TENTAR_DE_NOVO", "VOLTAR_SE_CAIR",
+    "NEGAR_VER_ITENS", "NEGAR_EVENTO", "FECHAR_ITEM_RECEBIDO", "TENTAR_DE_NOVO", "VOLTAR_SE_CAIR",
 }
 
 Config.PLACEHOLDERS = {
